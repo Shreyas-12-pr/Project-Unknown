@@ -1,6 +1,6 @@
 # Project UNKNOWN · SignalTrial
 
-**Test a proposed monitoring cut against past incidents before changing what you collect.**
+SignalTrial is an offline Python tool that replays past incidents to show which monitoring signals you can drop without losing the ability to tell failures apart, even when a collector goes offline.
 
 [Run the demo](#run-the-demo) · [Inspect the evidence](#what-the-experiment-found) · [Review your own data](#review-your-own-data) · [Operating guide](docs/OPERATIONS.md) · [Prior work](RESEARCH.md)
 
