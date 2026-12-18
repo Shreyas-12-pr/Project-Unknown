@@ -9,6 +9,5 @@ private/
 cases.json
 later.json
 *.sqlite*
-!evidence/memory.sqlite
 .DS_Store
 Thumbs.db

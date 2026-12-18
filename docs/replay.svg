@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="300" viewBox="0 0 1040 300" role="img" aria-labelledby="title desc">
+<title id="title">SignalTrial incident replay</title>
+<desc id="desc">Two incidents share a 502 response and an error probe. Queue depth and trace details distinguish the two.</desc>
+<rect width="1040" height="300" rx="18" fill="#122e30"/>
+<g font-family="Arial, sans-serif" fill="#f4f5ea">
+<g fill="#91e0c5" font-family="monospace" font-size="16" letter-spacing="2"><text x="38" y="40">PROJECT UNKNOWN</text><text x="1000" y="40" text-anchor="end">SIGNALTRIAL / 0.2</text></g>
+<text x="38" y="92" font-size="35" font-weight="bold">Same error. Different failure.</text>
+<rect x="287" y="121" width="325" height="147" rx="10" fill="#503e35"/><rect x="626" y="121" width="377" height="147" rx="10" fill="#1a4944"/>
+<g font-size="17" fill="#c5d8d4">
+<text x="38" y="154">Incident</text><text x="308" y="154">HTTP</text><text x="452" y="154">Probe</text><text x="647" y="154">Queue depth</text><text x="824" y="154">Trace category</text></g>
+<g font-size="20"><text x="38" y="203">04   /   Gateway</text><text x="38" y="245">10   /   Worker</text></g>
+<g font-size="21" font-family="monospace" fill="#ffce9d">
+<text x="308" y="203">502</text><text x="308" y="245">502</text><text x="452" y="203">error</text><text x="452" y="245">error</text></g>
+<g font-size="21" font-family="monospace" fill="#a5f1cf"><text x="647" y="203">0</text><text x="647" y="245">1</text><text x="824" y="203">edge</text><text x="824" y="245">queue</text></g>
+</g></svg>

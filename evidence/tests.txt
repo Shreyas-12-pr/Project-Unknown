@@ -1,0 +1,26 @@
+test_bad_challenge (test_lab.Lab.test_bad_challenge) ... ok
+test_baseline (test_lab.Lab.test_baseline) ... ok
+test_escape (test_lab.Lab.test_escape) ... ok
+test_floor (test_lab.Lab.test_floor) ... ok
+test_history (test_lab.Lab.test_history) ... ok
+test_keys (test_lab.Lab.test_keys) ... ok
+test_leak (test_lab.Lab.test_leak) ... ok
+test_mandatory (test_lab.Lab.test_mandatory) ... ok
+test_manual (test_lab.Lab.test_manual) ... ok
+test_no_access (test_lab.Lab.test_no_access) ... ok
+test_no_challenge (test_lab.Lab.test_no_challenge) ... ok
+test_stress (test_lab.Lab.test_stress) ... ok
+test_unknown (test_lab.Lab.test_unknown) ... ok
+test_block (test_trial.Test.test_block) ... ok
+test_common_source (test_trial.Test.test_common_source) ... ok
+test_duplicate (test_trial.Test.test_duplicate) ... ok
+test_empty (test_trial.Test.test_empty) ... ok
+test_pass (test_trial.Test.test_pass) ... ok
+test_random_oracle (test_trial.Test.test_random_oracle) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.512s
+
+OK
+/tmp/tmphrvng3bh/run-0001.html
+/tmp/tmphrvng3bh/run-0002.html

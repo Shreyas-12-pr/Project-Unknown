@@ -1,0 +1,99 @@
+# Project UNKNOWN · SignalTrial
+
+**Test a proposed monitoring cut against past incidents before changing what you collect.**
+
+[Run the demo](#run-the-demo) · [Inspect the evidence](#what-the-experiment-found) · [Review your own data](#review-your-own-data) · [Operating guide](docs/OPERATIONS.md) · [Prior work](RESEARCH.md)
+
+![Two synthetic incidents share an HTTP 502 and a failed checkout probe. Queue depth and trace category still distinguish them.](docs/replay.svg)
+
+A gateway failure and a stalled worker can look identical to a customer. Both return HTTP 502. Both fail the checkout probe. If those are the only signals you retain, how will the on-call engineer tell which service to investigate?
+
+SignalTrial searches for lower-cost combinations of signals, simulates the loss of each collector, and identifies the exact pairs of incidents that become indistinguishable. It runs offline and never changes a monitoring configuration.
+
+> **Research release 0.2** · Python 3.10+ with SQLite · Standard library only  
+> All included incidents and costs are synthetic. A passing replay is a reason to investigate a policy further. It does not authorize a production change.
+
+## Run the demo
+
+From a checkout of the repository, run these commands in the root directory.
+
+```bash
+python reproduce.py
+python verify.py
+```
+
+On Windows, use `py -3` in place of `python` or double-click [Run-Windows.cmd](Run-Windows.cmd) to reproduce the demo. The first run creates `runs/run-0001.html`. Open it locally and expand **Additive repair** to inspect the failed comparisons. Later runs receive new numbers.
+
+| Task | Command |
+| --- | --- |
+| List recorded runs | `python lab.py --history` |
+| Run the 19 tests, including 100 randomized solver checks | `python -m unittest -v` |
+| Inspect the synthetic stress grid | `python stress.py` |
+| Evaluate the example billing assumptions | `python evaluate.py` |
+| Reproduce the geometry experiment separately | `python ShadowSearch.py` |
+
+## What the experiment found
+
+The first repair appeared to work on all 30 comparisons used to fit it. Four additional incident records exposed three more conflicts. That reversal is the most useful result of the experiment.
+
+| Policy | Cost units | Training failures | Holdout failures | Later challenge failures |
+| --- | ---: | ---: | ---: | ---: |
+| Full collection | 100 | 0 / 13 | 0 / 17 | 0 / 33 |
+| Initial selection | 20 | 0 / 13 | 2 / 17 | 10 / 33 |
+| Additive repair | 29 | 0 / 13 | 0 / 17 | 3 / 33 |
+| Grid-derived comparator | 73 | 0 / 13 | 0 / 17 | 0 / 33 |
+
+The [replay record](evidence/run-0001.json) contains the selected signals and examples of each conflict. Only the initial selection was fitted on training alone. The repair uses the holdout too. The comparator was selected retrospectively using a separate synthetic grid.
+
+### Stress test
+
+The [scenario generator](stress.py) creates 78 combinations of symptoms. Of 255 nonempty signal sets, 24 distinguished all 1,592 differently labelled pairs after any one source disappeared. The cheapest used four signals at a modeled cost of 73 units.
+
+**The result depends on trace quality.** Giving every trace the same category caused even the full set to fail 16 comparisons. Pairs share records, so these counts cannot be interpreted as independent observations or a production accuracy rate. See the [stress results](evidence/stress.json).
+
+### Cost is a separate question
+
+The [billing example](business.json) has a ₹90,000 monthly minimum. At both 80 and 73 units, the modeled bill is ₹90,000. Dropping the final seven units buys no additional savings. The [commercial evaluation](evidence/commercial.json) therefore needs actual contract terms and independent replay evidence before anyone can estimate realized value.
+
+## How the replay works
+
+1. **Group signals by shared failure source.** Two readings from one collector disappear together.
+2. **Compare different diagnoses.** For each pair, find the sources whose readings differ. At least two such sources are necessary and sufficient to survive the loss of any one source.
+3. **Search candidate sets.** The solver minimizes additive cost. The lab also compares policies designed for zero, one and two source losses.
+4. **Replay independently.** A second implementation removes each source and compares the remaining readings directly. The report always scores a single-source outage, regardless of the fitting target.
+5. **Preserve evidence.** The lab records input and code hashes, selected fields, conflict examples and timestamps in a local SQLite database. Each run exports HTML and JSON.
+
+| Result | Meaning |
+| --- | --- |
+| **Blocked** | At least one pair becomes indistinguishable. Inspect the example IDs and missing source. |
+| **Incomplete** | At least one split has no eligible comparisons. Supply independent examples. |
+| **Review only** | All supplied comparisons passed. Check real alerts, unseen incidents, diagnosis time and actual pricing. |
+
+## Review your own data
+
+Prepare copies of [sample.json](sample.json) and [challenge.json](challenge.json) outside tracked paths. Put incident IDs, diagnoses and readings in the same order as the sample. Preserve the order of each signal definition. Group dependent readings under the same source.
+
+```bash
+python lab.py cases.json --challenge later.json --keep http_status --manual http_status checkout_probe --out local-review
+```
+
+Repeat `--keep` for mandatory fields. The optional manual policy must include every required field. Limits are 12 signals, 100 total records and 2 MB per input file. Search grows exponentially with signal count.
+
+Keep customer inputs and reports private. The reports can contain incident IDs. Do not commit customer data, serve the output directory publicly or use a successful command exit as a policy approval. See [data handling and limitations](docs/OPERATIONS.md).
+
+## Repository guide
+
+| Area | Entry points |
+| --- | --- |
+| Optimization and replay | [Solver](trial.py) · [Lab](lab.py) · [HTML renderer](report.py) |
+| Reproduction | [Runner](reproduce.py) · [Reference checks](verify.py) · [CI](.github/workflows/verify.yml) |
+| Tests | [Solver tests](test_trial.py) · [Lab tests](test_lab.py) |
+| Research | [Prior work](RESEARCH.md) · [Geometry search](ShadowSearch.py) · [Geometry results](evidence/shadows.txt) |
+| Pilot planning | [Pilot scope and release criteria](LAUNCH.md) · [Billing model](evaluate.py) |
+| Offline reports | [Project review](UNKNOWN-Review.html) · [Replay report](evidence/run-0001.html) |
+
+The separate geometry experiment searches for connected cube assemblies with identical silhouettes and different balance outcomes. Its seven-cube result applies to the specified grid and idealized physical model. Both experiments illustrate the same research question — which distinctions disappear when observations are reduced?
+
+### Reproducibility
+
+Run the demo with the original inputs before changing the assumptions. The verifier compares generated results with the committed reference, ignores the run timestamp and checks the latest SQLite entry against its JSON export. It is expected to flag changes to inputs, model code or outputs. Review a discrepancy before updating any reference data.

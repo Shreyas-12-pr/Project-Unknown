@@ -1,0 +1,456 @@
+{
+  "tried": 255,
+  "coverage": [
+    218,
+    110,
+    20
+  ],
+  "required": [],
+  "policies": [
+    {
+      "title": "Full collection",
+      "selected": [
+        "http_status",
+        "edge_latency",
+        "queue_depth",
+        "worker_retries",
+        "db_wait",
+        "pool_full",
+        "checkout_probe",
+        "trace_detail"
+      ],
+      "cost": 100,
+      "fit": "None",
+      "audits": [
+        {
+          "checked": 13,
+          "failures": 0,
+          "examples": []
+        },
+        {
+          "checked": 17,
+          "failures": 0,
+          "examples": []
+        },
+        {
+          "checked": 33,
+          "failures": 0,
+          "examples": []
+        }
+      ],
+      "status": "Review only",
+      "question": "Does this selection still work on a later independent incident window?"
+    },
+    {
+      "title": "Manual comparison",
+      "selected": [
+        "queue_depth",
+        "db_wait",
+        "checkout_probe",
+        "trace_detail"
+      ],
+      "cost": 73,
+      "fit": "User supplied",
+      "audits": [
+        {
+          "checked": 13,
+          "failures": 0,
+          "examples": []
+        },
+        {
+          "checked": 17,
+          "failures": 0,
+          "examples": []
+        },
+        {
+          "checked": 33,
+          "failures": 0,
+          "examples": []
+        }
+      ],
+      "status": "Review only",
+      "question": "Does this selection still work on a later independent incident window?"
+    },
+    {
+      "title": "Initial selection",
+      "selected": [
+        "http_status",
+        "checkout_probe"
+      ],
+      "cost": 20,
+      "fit": "Training",
+      "audits": [
+        {
+          "checked": 13,
+          "failures": 0,
+          "examples": []
+        },
+        {
+          "checked": 17,
+          "failures": 2,
+          "examples": [
+            {
+              "pair": [
+                "04",
+                "08"
+              ],
+              "outage": null
+            },
+            {
+              "pair": [
+                "07",
+                "08"
+              ],
+              "outage": null
+            }
+          ]
+        },
+        {
+          "checked": 33,
+          "failures": 10,
+          "examples": [
+            {
+              "pair": [
+                "04",
+                "10"
+              ],
+              "outage": null
+            },
+            {
+              "pair": [
+                "07",
+                "10"
+              ],
+              "outage": null
+            },
+            {
+              "pair": [
+                "08",
+                "10"
+              ],
+              "outage": null
+            },
+            {
+              "pair": [
+                "04",
+                "13"
+              ],
+              "outage": "gateway"
+            },
+            {
+              "pair": [
+                "07",
+                "13"
+              ],
+              "outage": "gateway"
+            }
+          ]
+        }
+      ],
+      "status": "Blocked",
+      "question": "Which independent readings separate records 04 and 08?"
+    },
+    {
+      "title": "Additive repair",
+      "selected": [
+        "http_status",
+        "edge_latency",
+        "pool_full",
+        "checkout_probe"
+      ],
+      "cost": 29,
+      "fit": "Training + holdout",
+      "audits": [
+        {
+          "checked": 13,
+          "failures": 0,
+          "examples": []
+        },
+        {
+          "checked": 17,
+          "failures": 0,
+          "examples": []
+        },
+        {
+          "checked": 33,
+          "failures": 3,
+          "examples": [
+            {
+              "pair": [
+                "04",
+                "10"
+              ],
+              "outage": null
+            },
+            {
+              "pair": [
+                "07",
+                "10"
+              ],
+              "outage": null
+            },
+            {
+              "pair": [
+                "10",
+                "12"
+              ],
+              "outage": "gateway"
+            }
+          ]
+        }
+      ],
+      "status": "Blocked",
+      "question": "Which independent readings separate records 04 and 10?"
+    },
+    {
+      "title": "Refit for 0 source losses",
+      "selected": [
+        "pool_full",
+        "checkout_probe"
+      ],
+      "cost": 12,
+      "fit": "Training + holdout",
+      "audits": [
+        {
+          "checked": 13,
+          "failures": 5,
+          "examples": [
+            {
+              "pair": [
+                "01",
+                "03"
+              ],
+              "outage": "synthetic"
+            },
+            {
+              "pair": [
+                "01",
+                "04"
+              ],
+              "outage": "synthetic"
+            },
+            {
+              "pair": [
+                "03",
+                "04"
+              ],
+              "outage": "synthetic"
+            },
+            {
+              "pair": [
+                "03",
+                "06"
+              ],
+              "outage": "synthetic"
+            },
+            {
+              "pair": [
+                "04",
+                "06"
+              ],
+              "outage": "synthetic"
+            }
+          ]
+        },
+        {
+          "checked": 17,
+          "failures": 9,
+          "examples": [
+            {
+              "pair": [
+                "04",
+                "08"
+              ],
+              "outage": "database"
+            },
+            {
+              "pair": [
+                "07",
+                "08"
+              ],
+              "outage": "database"
+            },
+            {
+              "pair": [
+                "01",
+                "07"
+              ],
+              "outage": "synthetic"
+            },
+            {
+              "pair": [
+                "01",
+                "09"
+              ],
+              "outage": "synthetic"
+            },
+            {
+              "pair": [
+                "03",
+                "07"
+              ],
+              "outage": "synthetic"
+            }
+          ]
+        },
+        {
+          "checked": 33,
+          "failures": 21,
+          "examples": [
+            {
+              "pair": [
+                "04",
+                "10"
+              ],
+              "outage": null
+            },
+            {
+              "pair": [
+                "07",
+                "10"
+              ],
+              "outage": null
+            },
+            {
+              "pair": [
+                "10",
+                "12"
+              ],
+              "outage": null
+            },
+            {
+              "pair": [
+                "04",
+                "13"
+              ],
+              "outage": "database"
+            },
+            {
+              "pair": [
+                "07",
+                "13"
+              ],
+              "outage": "database"
+            }
+          ]
+        }
+      ],
+      "status": "Blocked",
+      "question": "Which independent readings separate records 01 and 03?"
+    },
+    {
+      "title": "Refit for 1 source losses",
+      "selected": [
+        "http_status",
+        "edge_latency",
+        "pool_full",
+        "checkout_probe"
+      ],
+      "cost": 29,
+      "fit": "Training + holdout",
+      "audits": [
+        {
+          "checked": 13,
+          "failures": 0,
+          "examples": []
+        },
+        {
+          "checked": 17,
+          "failures": 0,
+          "examples": []
+        },
+        {
+          "checked": 33,
+          "failures": 3,
+          "examples": [
+            {
+              "pair": [
+                "04",
+                "10"
+              ],
+              "outage": null
+            },
+            {
+              "pair": [
+                "07",
+                "10"
+              ],
+              "outage": null
+            },
+            {
+              "pair": [
+                "10",
+                "12"
+              ],
+              "outage": "gateway"
+            }
+          ]
+        }
+      ],
+      "status": "Blocked",
+      "question": "Which independent readings separate records 04 and 10?"
+    },
+    {
+      "title": "Refit for 2 source losses",
+      "selected": [
+        "http_status",
+        "edge_latency",
+        "pool_full",
+        "checkout_probe",
+        "trace_detail"
+      ],
+      "cost": 74,
+      "fit": "Training + holdout",
+      "audits": [
+        {
+          "checked": 13,
+          "failures": 0,
+          "examples": []
+        },
+        {
+          "checked": 17,
+          "failures": 0,
+          "examples": []
+        },
+        {
+          "checked": 33,
+          "failures": 2,
+          "examples": [
+            {
+              "pair": [
+                "04",
+                "10"
+              ],
+              "outage": "tracer"
+            },
+            {
+              "pair": [
+                "07",
+                "10"
+              ],
+              "outage": "tracer"
+            }
+          ]
+        }
+      ],
+      "status": "Blocked",
+      "question": "Which independent readings separate records 04 and 10?"
+    }
+  ],
+  "rows": [
+    6,
+    3,
+    4
+  ],
+  "source_count": 5,
+  "inputs": [
+    "46f5405b4f318eeced81721796e1c484548ffdc59c03c2342eee8833eb9fc65d",
+    "d3edfcc7589b6667660a77da834792fe17a2409cc7eba5a9e3bb490a28d44d2f"
+  ],
+  "code": {
+    "lab.py": "807c9a796cde00ba8527cafc256c3d4909ee6e93f1f3d2c6cc030785849b81e3",
+    "trial.py": "a2f3b1d6657ecd9ecf7074a76092fd3d8ebbd9f76c5ded3f01f10141074e9ab6",
+    "report.py": "1ed21f9381ef44e56dddf357dc8c8c71f9b6a463c76943c8cc7481844930df10"
+  },
+  "time": "2026-12-18T20:45:12.709567+00:00"
+}

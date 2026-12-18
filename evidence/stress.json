@@ -1,0 +1,104 @@
+{
+  "no_trace_detail": {
+    "checked": 1592,
+    "failures": 16,
+    "examples": [
+      {
+        "pair": [
+          "2",
+          "31"
+        ],
+        "outage": "database"
+      },
+      {
+        "pair": [
+          "2",
+          "33"
+        ],
+        "outage": "database"
+      },
+      {
+        "pair": [
+          "3",
+          "39"
+        ],
+        "outage": "database"
+      },
+      {
+        "pair": [
+          "3",
+          "41"
+        ],
+        "outage": "database"
+      },
+      {
+        "pair": [
+          "4",
+          "47"
+        ],
+        "outage": "database"
+      }
+    ]
+  },
+  "scenarios": 78,
+  "policies_passing": 24,
+  "selected": [
+    "queue_depth",
+    "db_wait",
+    "checkout_probe",
+    "trace_detail"
+  ],
+  "cost": 73,
+  "original_repair": {
+    "checked": 1592,
+    "failures": 328,
+    "examples": [
+      {
+        "pair": [
+          "2",
+          "15"
+        ],
+        "outage": null
+      },
+      {
+        "pair": [
+          "2",
+          "17"
+        ],
+        "outage": null
+      },
+      {
+        "pair": [
+          "2",
+          "31"
+        ],
+        "outage": null
+      },
+      {
+        "pair": [
+          "2",
+          "35"
+        ],
+        "outage": null
+      },
+      {
+        "pair": [
+          "3",
+          "19"
+        ],
+        "outage": null
+      }
+    ]
+  },
+  "refit": {
+    "checked": 1592,
+    "failures": 0,
+    "examples": []
+  },
+  "historical": {
+    "checked": 63,
+    "failures": 0,
+    "examples": []
+  },
+  "warning": "All examples are synthetic. Optimization and evaluation share the scenario grid. Trace labels are idealized. No deployment or savings claim."
+}

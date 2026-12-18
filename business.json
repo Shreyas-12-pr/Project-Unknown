@@ -1,0 +1,19 @@
+{
+ "currency":"INR",
+ "assumptions_only":true,
+ "monthly_units":100,
+ "monthly_fixed":10000,
+ "minimum_invoice":90000,
+ "price_per_unit":1000,
+ "months":12,
+ "client_setup":20000,
+ "pilot_fee":30000,
+ "hours":20,
+ "hourly_cost":900,
+ "support_cost":4000,
+ "sales_cost":3000,
+ "interviews":0,
+ "partners":0,
+ "paid_pilots":0,
+ "independent_replay":false
+}

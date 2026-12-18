@@ -1,0 +1,34 @@
+{
+  "currency": "INR",
+  "seller_contribution_before_overhead": 5000,
+  "scenarios": [
+    {
+      "units": 73,
+      "monthly_invoice": 90000,
+      "client_net": 190000
+    },
+    {
+      "units": 80,
+      "monthly_invoice": 90000,
+      "client_net": 190000
+    },
+    {
+      "units": 90,
+      "monthly_invoice": 100000,
+      "client_net": 70000
+    },
+    {
+      "units": 100,
+      "monthly_invoice": 110000,
+      "client_net": -50000
+    }
+  ],
+  "blockers": [
+    "illustrative inputs",
+    "independent test missing",
+    "interviews below 5",
+    "partners below 2",
+    "no paid pilot"
+  ],
+  "decision": "Hold expansion"
+}
