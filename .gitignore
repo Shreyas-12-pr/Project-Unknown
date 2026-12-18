@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+runs/
+local-review/
+private/
+cases.json
+later.json
+*.sqlite*
+!evidence/memory.sqlite
+.DS_Store
+Thumbs.db
