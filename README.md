@@ -1,6 +1,6 @@
 # Project UNKNOWN · SignalTrial
 
-SignalTrial is an offline Python tool that replays past incidents to show which monitoring signals you can drop without losing the ability to tell failures apart, even when a collector goes offline.
+Project UNKNOWN is a computational research platform for automated experimentation, hypothesis testing, and evidence-driven discovery. It features SignalTrial for resilient telemetry optimization and ShadowSearch for exploring geometric configurations through reproducible simulations and independent verification.
 
 [Run the demo](#run-the-demo) · [Inspect the evidence](#what-the-experiment-found) · [Review your own data](#review-your-own-data) · [Operating guide](docs/OPERATIONS.md) · [Prior work](RESEARCH.md)
 
