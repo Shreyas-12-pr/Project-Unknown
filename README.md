@@ -27,10 +27,16 @@ On Windows, use `py -3` in place of `python` or double-click [Run-Windows.cmd](R
 | Task | Command |
 | --- | --- |
 | List recorded runs | `python lab.py --history` |
-| Run the 19 tests, including 100 randomized solver checks | `python -m unittest -v` |
+| Run the research and foundation tests, including randomized solver checks | `python -m unittest -v` |
 | Inspect the synthetic stress grid | `python stress.py` |
 | Evaluate the example billing assumptions | `python evaluate.py` |
 | Reproduce the geometry experiment separately | `python ShadowSearch.py` |
+
+### SignalTrial development preview
+
+Run `python -m signaltrial` from the repository root, or `py -3 -m signaltrial` on Windows, for an offline comparison of seven policies using bundled synthetic files. The command checks a temporary local ledger and removes the demo records on completion. The guided workspace is planned for Phase 05. Use synthetic data only with the preview.
+
+[Phase 04 architecture](docs/product/PHASE-04-ARCHITECTURE.md) · [Security and retention](docs/product/PHASE-04-SECURITY.md) · [Verification and benchmarks](docs/product/PHASE-04-DELIVERY.md) · [Product roadmap](docs/product/ROADMAP.md)
 
 ## What the experiment found
 

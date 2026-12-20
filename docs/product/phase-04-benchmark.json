@@ -1,0 +1,56 @@
+{
+  "os": "Linux",
+  "architecture": "x86_64",
+  "cpus": 9,
+  "python": "3.12.16",
+  "sqlite": "3.55.0",
+  "f3": {
+    "warmups": 1,
+    "runs": 20,
+    "validation": {
+      "p50_ms": 0.736,
+      "p95_ms": 1.123,
+      "max_ms": 1.444
+    },
+    "submit_to_commit": {
+      "p50_ms": 74.93,
+      "p95_ms": 122.492,
+      "max_ms": 136.531
+    },
+    "inputs": [
+      "156ee2a7514f06807dcf82ce60afba3f602a7d3de44f8d82ad86096dd4718dd0",
+      "75f4ec1a03d49986489c9caf408b712c02d5e5149718ce0ac91f39e5b15d1e43"
+    ],
+    "tried": 4095,
+    "coverage": [
+      4095,
+      4077,
+      3942
+    ]
+  },
+  "varied": {
+    "warmups": 1,
+    "runs": 3,
+    "validation": {
+      "p50_ms": 0.835,
+      "p95_ms": 1.184,
+      "max_ms": 1.184
+    },
+    "submit_to_commit": {
+      "p50_ms": 1467.825,
+      "p95_ms": 1556.432,
+      "max_ms": 1556.432
+    },
+    "inputs": [
+      "316372ece111f6cc725aeaaa0d37455316a832bba86be34a3b79ee21f09200d4",
+      "e36b781535a527d15229dff156ecd25cb9bbc1d65c4337c9e06c3ecd7d482c6f"
+    ],
+    "tried": 4095,
+    "coverage": [
+      2441,
+      529,
+      19
+    ]
+  },
+  "peak_process_mib": 17.0
+}
