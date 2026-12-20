@@ -144,7 +144,7 @@ Illustrative economics already recorded: ₹30,000 pilot fee less ₹18,000 labo
 | Repeatability | Three unrelated service assessments with consistent workflow, positive measured delivery economics and explicit reviewer acceptance |
 | Safety | No production-write capability or unapproved data transfer; no high-severity unresolved release blockers |
 
-A pass is permission to investigate further, not to remove telemetry. Failure or inconclusive evidence means hold or retain baseline. Define the pilot baseline, eligibility and acceptable clinical-free engineering thresholds in writing before viewing later data; never adjust held-out labels or fit to the final window.
+A pass is permission to investigate further, not to remove telemetry. Failure or inconclusive evidence means hold or retain baseline. Define the pilot baseline, eligibility and acceptable engineering decision thresholds in writing before viewing later data; never adjust held-out labels or fit to the final window.
 
 ## 10. Design and brand direction
 
