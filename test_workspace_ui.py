@@ -1,5 +1,6 @@
 """Offline service, browser transport, lifecycle and export acceptance checks."""
 import base64
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from http.client import HTTPConnection
@@ -7,12 +8,13 @@ from io import BytesIO
 import json
 from pathlib import Path
 import tempfile
-from threading import Thread
+from threading import Event, Thread
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
 from signaltrial import AssessmentError
+from signaltrial.benchmark import fixture
 from workspace_ui.analysis import ROOT
 from workspace_ui.server import Server
 from workspace_ui.service import Desk, Job
@@ -167,6 +169,32 @@ class CustomerWorkspace(unittest.TestCase):
         self.error("access_ended", "open", body)
         self.call("remove", body)
         self.assertFalse(self.call("history", body)["rows"])
+
+    def test_live_worker_cancel_and_exploration(self):
+        dataset, later = fixture(True)
+        files = dict(dataset=encode(json.dumps(dataset).encode()),
+                     challenge=encode(json.dumps(later).encode()))
+        body = dict(self.ready(True, files), manual=None, origin="")
+        # Synchronize after child startup, while the parent is polling the pipe.
+        polling = Event()
+        original = Job.check
+        def observe(job):
+            original(job)
+            if getattr(job, "entered", False):
+                polling.set()
+            job.entered = True
+        with patch.object(Job, "check", observe), ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(self.call, "run", body)
+            self.assertTrue(polling.wait(15))
+            self.assertTrue(self.call("cancel", body)["cancelled"])
+            with self.assertRaises(AssessmentError) as stop:
+                future.result(timeout=5)
+            self.assertEqual(stop.exception.code, "cancelled")
+        self.assertFalse(self.call("history", body)["rows"])
+        fresh = dict(self.ready(True), manual=None, origin="")
+        saved = self.call("run", fresh)
+        self.assertEqual(saved["declaration"]["origin"], "Exploratory")
+        self.assertIsNone(saved["receipt"]["manual"])
 
     def test_loopback_boundary(self):
         with Server(self.root) as server:

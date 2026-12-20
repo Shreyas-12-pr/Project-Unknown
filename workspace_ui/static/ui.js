@@ -12,7 +12,7 @@ const num = x => BigInt(x).toLocaleString();
 const sum = xs => xs.reduce((total, x) => total + BigInt(x.weight), 0n);
 const sample = ["queue_depth","db_wait","checkout_probe","trace_detail"];
 let directory, meta, files, map, record, proposal, focused, examples, expiry, busy=false;
-let historyMode="demo", rows=[], recent=[], formValues={}, ordering="status", previous="";
+let historyMode="demo", rows=[], formValues={}, ordering="status", previous="";
 const errors = {
   session:"The launch link is missing or expired. Open the private link in your terminal.",
   invalid_scope:"Choose a future deadline and enter the permission reference.",
@@ -77,7 +77,7 @@ function paint(title, html, hist=false) {
 function reset() {
   clearTimeout(expiry);
   meta=files=map=record=proposal=focused=examples=null;
-  formValues={}; rows=[]; recent=[]; previous="";
+  formValues={}; rows=[]; previous="";
   dialog.close(); dialog.replaceChildren();
 }
 function watchdog(time) {
@@ -122,7 +122,7 @@ function home(){
 }
 function scope(){
   paint("Local scope",`<div class="heading"><div class="kicker">01 / Scope</div><h1>Define the assessment</h1>
-  <p>Files stay on this workstation. A detailed report may contain incident aliases.</p></div>
+  <p>Files stay on this workstation. A detailed report may contain incident aliases. Use synthetic test data in this preview.</p></div>
   <form id="scope" class="panel form"><h2>Decision and access</h2>
   <div class="grid2">${input("service","Service alias")}${input("owner","Decision owner alias")}
   ${input("purpose","Purpose and proposed change")}${input("baseline","Current collection")}
@@ -134,8 +134,8 @@ function scope(){
   <div class="actions">${btn("home","Back")}<button class="primary">Continue to files →</button></div></form>`);
 }
 function fileFields(){
-  return `<div class="grid2"><label>Dataset · JSON<input id="dataset" type="file" accept=".json,application/json" required></label>
-  <label>Later challenge · optional JSON<input id="challenge" type="file" accept=".json,application/json"></label></div>
+  return `<div class="grid2"><label>Dataset · JSON<input id="dataset" type="file" accept=".json,application/json" required><small></small></label>
+  <label>Later challenge · optional JSON<input id="challenge" type="file" accept=".json,application/json"><small></small></label></div>
   <p class="hint">Up to 2,000,000 bytes each · 1–12 signals · 100 records total. Omit the challenge for an exploratory run.</p>
   <details><summary>Expected file format</summary><p>Each signal maps to [source, weight]. Each row contains a unique ID, diagnosis and readings in signal order. Use nonblank strings or integers.</p>
   <pre>{"signals":{"a":["gateway",2],"b":["worker",1]},
@@ -485,6 +485,7 @@ document.addEventListener("input",e=>{
   if(e.target.id==="alias")filterPairs();
 });
 document.addEventListener("change",e=>{
+  if(e.target.type==="file")e.target.nextElementSibling.textContent=e.target.files[0]?num(e.target.files[0].size)+" bytes":"";
   if(e.target.id==="order"){ordering=e.target.value;results();$("order").focus();}
   if(["win","kind"].includes(e.target.id))filterPairs();
   if(e.target.classList.contains("compare"))compare();
@@ -496,4 +497,14 @@ dialog.addEventListener("close",()=>dialog.replaceChildren());
 document.addEventListener("visibilitychange",()=>{
   if(!document.hidden&&meta?.expires&&Date.now()>=Date.parse(meta.expires))watchdog(meta.expires);
 });
+async function checkActive(){
+  if(!meta || busy || document.hidden)return;
+  const key=meta.scope;
+  try{await api("active",ref());}
+  catch(e){
+    if(meta?.scope===key){reset();home();alertUser(e.message);}
+  }
+}
+setInterval(checkActive,5000);
+window.addEventListener("focus",checkActive);
 perform(async()=>{directory=(await api("info")).directory;home();});

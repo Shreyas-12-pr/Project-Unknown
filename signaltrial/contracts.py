@@ -118,7 +118,8 @@ def validate(data, later, request: Request):
         for i, row in enumerate(rows, 1):
             loc = f"{window}[{i}]"
             if not isinstance(row, list) or len(row) != 2 + len(signals):
-                raise AssessmentError("row_width", loc)
+                length = len(row) if isinstance(row, list) else 0
+                raise AssessmentError("row_width", f"{loc} · expected {2+len(signals)} cells, found {length}")
             if not _text(row[0]) or not _text(row[1]):
                 raise AssessmentError("identity_or_label", loc)
             if row[0] in seen:

@@ -2,7 +2,7 @@
 
 Project UNKNOWN is a computational research platform for automated experimentation, hypothesis testing, and evidence-driven discovery. It features SignalTrial for resilient telemetry optimization and ShadowSearch for exploring geometric configurations through reproducible simulations and independent verification.
 
-[Run the demo](#run-the-demo) · [Inspect the evidence](#what-the-experiment-found) · [Review your own data](#review-your-own-data) · [Operating guide](docs/OPERATIONS.md) · [Prior work](RESEARCH.md)
+[Open the workspace](#open-the-workspace) · [Run the demo](#run-the-demo) · [Inspect the evidence](#what-the-experiment-found) · [Review your own data](#review-your-own-data) · [Operating guide](docs/OPERATIONS.md) · [Prior work](RESEARCH.md)
 
 ![Two synthetic incidents share an HTTP 502 and a failed checkout probe. Queue depth and trace category still distinguish them.](docs/replay.svg)
 
@@ -12,6 +12,14 @@ SignalTrial searches for lower-cost combinations of signals, simulates the loss 
 
 > **Research release 0.2** · Python 3.10+ with SQLite · Standard library only  
 > All included incidents and costs are synthetic. A passing replay is a reason to investigate a policy further. It does not authorize a production change.
+
+## Open the workspace
+
+**Windows** — Double-click [Open-SignalTrial.cmd](Open-SignalTrial.cmd) in the extracted project, or run `py -3 -m workspace_ui` from PowerShell in this folder. **Linux** — Run `python3 -m workspace_ui`. Use Python 3.10+ with SQLite. Keep the terminal open while working. Press Ctrl+C to stop the local service.
+
+Choose **Explore sample → Confirm mapping → Run comparison**. Inspect **Additive repair** and choose incidents **10 / 12** to see the clue that disappears during a gateway outage. Export a summary ZIP or reopen the comparison in History.
+
+The [Phase 05 guide](docs/product/PHASE-05-WORKSPACE.md) covers JSON imports, required fields, report privacy, storage and removal. This preview uses a private browser session on the same computer. Use synthetic test data until customer security controls have been reviewed.
 
 ## Run the demo
 
@@ -32,9 +40,9 @@ On Windows, use `py -3` in place of `python` or double-click [Run-Windows.cmd](R
 | Evaluate the example billing assumptions | `python evaluate.py` |
 | Reproduce the geometry experiment separately | `python ShadowSearch.py` |
 
-### SignalTrial development preview
+### SignalTrial console preview
 
-Run `python -m signaltrial` from the repository root, or `py -3 -m signaltrial` on Windows, for an offline comparison of seven policies using bundled synthetic files. The command checks a temporary local ledger and removes the demo records on completion. The guided workspace is planned for Phase 05. Use synthetic data only with the preview.
+Run `python -m signaltrial` from the repository root, or `py -3 -m signaltrial` on Windows, for an offline comparison of seven policies using bundled synthetic files. The command checks a temporary local ledger and removes the demo records on completion. This separate console check does not create graphical workspace history. Use synthetic data only with the preview.
 
 [Phase 04 architecture](docs/product/PHASE-04-ARCHITECTURE.md) · [Security and retention](docs/product/PHASE-04-SECURITY.md) · [Verification and benchmarks](docs/product/PHASE-04-DELIVERY.md) · [Product roadmap](docs/product/ROADMAP.md)
 
@@ -91,6 +99,7 @@ Keep customer inputs and reports private. The reports can contain incident IDs. 
 
 | Area | Entry points |
 | --- | --- |
+| Guided workspace | [Launch and usage](docs/product/PHASE-05-WORKSPACE.md) · [Local client](workspace_ui) · [Browser journey](test_workspace_browser.py) |
 | Optimization and replay | [Solver](trial.py) · [Lab](lab.py) · [HTML renderer](report.py) |
 | Reproduction | [Runner](reproduce.py) · [Reference checks](verify.py) · [CI](.github/workflows/verify.yml) |
 | Tests | [Solver tests](test_trial.py) · [Lab tests](test_lab.py) |

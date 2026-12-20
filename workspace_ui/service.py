@@ -179,7 +179,8 @@ class Desk:
         evidence = body.get("evidence")
         require(evidence in ("Independent", "Unknown", "Retrospective"), "missing_information")
         declaration = dict(reasons={str(names.index(k)+1): text_field(reasons, k) for k in locks},
-                           origin=text_field(body, "origin"), units=text_field(body, "units"),
+                           origin="Exploratory" if manual is None else text_field(body, "origin"),
+                           units=text_field(body, "units"),
                            labels=text_field(body, "labels"), evidence=evidence)
         if info["mode"] == "demo":
             declaration["evidence"] = "Retrospective"
@@ -249,6 +250,8 @@ class Desk:
                 ws.remove_withdrawn(key)
             return dict(done=True)
         info = self._meta(ws, key)
+        if action == "active":
+            return dict(expires=info["expires"])
         if action in ("preview", "run", "attach", "inspect") or (
                 action == "export" and body.get("detail") is True):
             data, later, inputs = snapshot(mode, body)
