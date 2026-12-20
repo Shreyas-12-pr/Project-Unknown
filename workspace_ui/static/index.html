@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SignalTrial · Local workspace</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/ui.css">
+<script defer src="/ui.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+ <div class="bar wrap">
+  <div class="brand"><svg viewBox="0 0 42 36" aria-hidden="true"><path d="M3 19h7l5-13 8 24 5-12h10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><circle cx="4" cy="19" r="3"/><circle cx="38" cy="18" r="3"/></svg>SignalTrial</div>
+  <nav aria-label="Workspace"><button data-do="home" id="new">New assessment</button><button data-do="history" id="history">History</button></nav>
+  <div class="local"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5Z M8 12l3 3 5-6"/></svg>Local workspace</div>
+ </div>
+</header>
+<div class="wrap">
+ <div id="notice" role="alert" tabindex="-1" hidden></div>
+ <main id="main" tabindex="-1"></main>
+ <footer><b>Project UNKNOWN</b><span>Offline analysis · No production changes</span></footer>
+</div>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<div id="live" class="sr" aria-live="polite"></div>
+<noscript>Enable JavaScript to run this local workspace.</noscript>
+</body>
+</html>

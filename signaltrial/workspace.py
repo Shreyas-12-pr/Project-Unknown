@@ -185,21 +185,31 @@ class Workspace:
             if request.challenge is not None:
                 self._active(db, scope)
                 later, later_hash = read_input(request.challenge, "challenge")
+        return self._assess(scope, request, data, later, [data_hash, later_hash])
+
+    def _assess(self, scope, request, data, later, inputs, *, compute=None,
+                declaration=None, on_save=None):
+        """Commit a trusted adapter's snapshot through the same verification path."""
+        rid = _uuid(request.request_id)
+        with self._connection() as db:
+            mode = self._active(db, scope)
             validate(data, later, request)
             fields = list(data["signals"])
             config = dict(version=API_VERSION, engine="0.2", mode=mode,
-                          inputs=[data_hash, later_hash], audit_losses=[0, 1],
+                          inputs=inputs, audit_losses=[0, 1],
                           targets=[0, 1, 2], verifier="pair-sets-v1",
                           required=[fields.index(k) + 1 for k in request.required],
                           manual=None if request.manual is None else
                           [fields.index(k) + 1 for k in request.manual], code=_code())
+            if declaration is not None:
+                config["declaration_hash"] = _hash(declaration)
             fingerprint = _hash(config)
             self._active(db, scope)
             old = self._existing(db, scope, rid, fingerprint)
             if old is not None:
                 return old
 
-        result = engine.analyze(data, later, request)
+        result = (compute or engine.analyze)(data, later, request)
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
             self._active(db, scope)
@@ -211,6 +221,8 @@ class Workspace:
             payload = _json(receipt)
             db.execute("INSERT INTO receipts VALUES (?,?,?,?,?)",
                        (scope.hex, rid, fingerprint, payload, digest(payload.encode())))
+            if on_save is not None:
+                on_save(db, receipt)
             self._active(db, scope)
         return receipt
 

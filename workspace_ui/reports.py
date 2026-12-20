@@ -1,0 +1,73 @@
+"""Portable, script-free reports. Only allowlisted data enters an export."""
+import io
+import json
+import zipfile
+from html import escape
+from uuid import uuid4
+
+from signaltrial.contracts import digest
+from signaltrial.workspace import _utc
+from .analysis import WINDOWS
+
+
+def encode(value):
+    return json.dumps(value, ensure_ascii=False, indent=2).encode("utf-8")
+
+
+def render(report):
+    run = report["receipt"]
+    synthetic = report["synthetic"]
+    label = "Synthetic example" if synthetic else "Local assessment"
+    parts = ["""<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>SignalTrial | Assessment report</title>
+<style>body{max-width:54rem;margin:4% auto;padding:1rem;font:1rem/1.6 system-ui;color:#122925;
+overflow-wrap:anywhere}h2{border-top:1px solid #8aaca1;padding-top:1rem}
+article{break-inside:avoid}strong{color:#146343}li{margin:.4rem 0}</style><main>""",
+             f"<strong>SignalTrial · {label} · {report['redaction']}</strong>",
+             "<h1>Telemetry assessment</h1>",
+             f"<p>Run {run['run']} · {run['created']} · Engine {run['engine']}</p>",
+             f"<p>Evidence status — {report['evidence']}. Decision — {report['decision']}.</p>",
+             f"<p>{escape(report['limitations'])}</p>",
+             "<p>Field numbers refer to the original input order. The failure counts below "
+             "use no outage and one missing source, regardless of the fit target.</p>"]
+    for p in run["analysis"]["policies"]:
+        parts.append(f"<article><h2>{escape(p['title'])} · {p['status']}</h2>"
+                     f"<p>{p['cost']} units · {escape(p['fit'])} · Fields "
+                     f"{', '.join(map(str, p['fields']))}</p><ul>")
+        for name, a in zip(WINDOWS, p["audits"]):
+            ratio = f"{a['failures']} of {a['checked']} failed" if a["checked"] else "No eligible pairs"
+            parts.append(f"<li>{name} — {ratio} ({a['new']} new, {a['inherited']} inherited)</li>")
+        parts.append("</ul>")
+        for item in report.get("examples", {}).get(p["id"], []):
+            pair = " / ".join(escape(x) for x in item["pair"])
+            cause = "Lost " + escape(item["outage"]) if item["outage"] else "Already identical"
+            parts.append(f"<p>{item['window']} · {item['kind']} · {pair} · {cause}</p>")
+        parts.append("</article>")
+    return ("".join(parts) + "</main></html>").encode("utf-8")
+
+
+def package(record, examples):
+    run = record["receipt"]
+    decision = record["reviews"][-1]["decision"] if record["reviews"] else "Review pending"
+    # Keep permission metadata, private notes and even internal scope IDs out of packages.
+    public = {k: v for k, v in run.items() if k not in ("scope", "request", "declaration_hash")}
+    manifest = dict(schema=1, package=uuid4().hex, generated=_utc().isoformat(), run=run["run"],
+                    revision=len(record["reviews"]), synthetic=record["mode"] == "demo",
+                    redaction="Summary" if examples is None else "Detailed",
+                    limitations="No production change is authorized. Weights are not invoices. "
+                    "Pair comparisons share incidents. Readings and private notes are omitted. " +
+                    ("Incident aliases are omitted." if examples is None else
+                     "Includes up to five alias pairs per window and policy, prioritizing new failures."))
+    report = dict(manifest, receipt=public, decision=decision, evidence=record["declaration"]["evidence"])
+    if examples is not None:
+        report["examples"] = examples
+    files = {"report.json": encode(report), "report.html": render(report)}
+    manifest["sha256"] = {k: digest(v) for k, v in files.items()}
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, blob in files.items():
+            z.writestr(name, blob)
+        z.writestr("manifest.json", encode(manifest))
+    return out.getvalue()
