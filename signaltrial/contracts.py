@@ -70,6 +70,11 @@ def read_input(path: Path, role: str):
             raw = stream.read(MAX_BYTES + 1)
     except (OSError, ValueError, OverflowError):
         raise AssessmentError("unreadable", role) from None
+    return parse_input(raw, role)
+
+
+def parse_input(raw: bytes, role: str):
+    """Apply the same byte and JSON rules to local files and browser-selected bytes."""
     if len(raw) > MAX_BYTES:
         raise AssessmentError("too_large", role)
     try:
