@@ -33,7 +33,7 @@ try{
       const tags=["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa","best-practice"];
       const {violations,incomplete}=await window.axe.run(document,{runOnly:{type:"tag",values:tags}});
       return {violations:violations.map(({id,nodes})=>[id,nodes.length,nodes[0].target,nodes[0].failureSummary]),
-              incomplete:incomplete.map(i=>i.id)};
+              incomplete:incomplete.map(i=>[i.id,i.nodes[0]?.target,i.nodes[0]?.failureSummary])};
     });
     console.log("WORKSPACE",name,JSON.stringify(results).slice(0,1300));
     if(results.violations.length)issues.push(name);

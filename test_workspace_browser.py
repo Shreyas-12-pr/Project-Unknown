@@ -105,6 +105,7 @@ class BrowserJourney(unittest.TestCase):
             command("/element/" + key + "/value", {"text":str(ROOT / file)})
 
         def compare():
+            wait("#mapping #confirm")
             self.assertEqual(js("return document.activeElement.tagName"), "H1")
             self.assertEqual(js("return document.querySelector('[aria-current=step]').innerText.trim().slice(-4)"), "Data")
             click("#confirm")

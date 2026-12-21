@@ -174,7 +174,7 @@ async function commercialPage() {
       ["demand","Requested pilots / month","units"],["available","Delivery hours / month","units"],
       ["overhead","Fixed overhead / month"]],unitDefaults)}</div>
     <div class="actions"><button class="primary">Recalculate</button>${btn("newPilot","Start pilot checklist")}</div></form>
-    <aside class="panel" id="forecast" tabindex="-1" aria-live="polite">${forecast(estimate)}</aside></section>
+    <section class="panel" aria-label="Monthly forecast" id="forecast" tabindex="-1" aria-live="polite">${forecast(estimate)}</section></section>
     <section class="panel"><div class="title-row"><h2>Pilot checklists</h2>${btn("newPilot","Start checklist","primary")}</div>
     <p>Use internal codes only. This separate local register keeps amounts and fingerprints until removed. No documents, identities, card data or secrets. No signing, sending or processing payments.</p>
     <details><summary>All milestones</summary><ol>${list.steps.map(s=>`<li>${h(s[1])}</li>`).join("")}</ol></details>
