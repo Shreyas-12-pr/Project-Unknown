@@ -1,0 +1,39 @@
+name: Website review
+on:
+  pull_request:
+    paths: ['product_site/**', 'demo_reference.py', '.github/workflows/web-quality.yml']
+  push:
+    branches: ['quality/accessibility-seo-performance']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: product_site
+    env:
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install local review tools
+        run: npm install --include=dev --no-audit --no-fund --ignore-scripts
+      - name: Verify parity and private and public HTML
+        run: |
+          python3 ../demo_reference.py | node check-demo.mjs
+          npm run check
+      - name: Render the original release with the same harness
+        run: |
+          mkdir baseline
+          git archive 636409eb2f244d99c0bf88ef9896cd934b76ebd0:product_site app public | tar -x -C baseline
+          cp render-review.mjs baseline/
+          cd baseline && node render-review.mjs
+      - name: Check accessibility, layout, keyboard and mobile Lighthouse
+        run: CHROME_PATH="$(command -v google-chrome)" npm run audit
