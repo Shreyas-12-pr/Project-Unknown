@@ -1,10 +1,12 @@
 """Loopback transport with an ephemeral port, origin and per-launch capability."""
 import json
+import logging
 import secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from signaltrial import AssessmentError
+from signaltrial.contracts import _integer, _reject_number, _unique
 from .service import Desk
 
 ASSETS = {"/": ("index.html", "text/html; charset=utf-8"),
@@ -34,6 +36,8 @@ class Handler(BaseHTTPRequestHandler):
                          "form-action 'none'; base-uri 'none'; object-src 'none'")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+        self.send_header("X-Frame-Options", "DENY")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(len(raw)))
@@ -63,15 +67,24 @@ class Handler(BaseHTTPRequestHandler):
             size = int(self.headers["Content-Length"])
             if not 0 < size <= LIMIT:
                 return self.reply(413, {"error": "too_large"})
-            body = json.loads(self.rfile.read(size))
+            raw = self.rfile.read(size)
+            if len(raw) != size:
+                raise ValueError
+            body = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique,
+                              parse_int=_integer, parse_constant=_reject_number,
+                              parse_float=_reject_number)
             if not isinstance(body, dict):
                 raise ValueError
             result = self.server.desk.call(body.pop("action"), body)
         except AssessmentError as exc:
+            if exc.code in ("storage_error", "receipt_corrupt", "worker_failed"):
+                logging.getLogger("signaltrial").error("assessment failed: %s", exc.code)
             return self.reply(400, dict(error=exc.code, location=exc.location))
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError, OverflowError):
             return self.reply(400, {"error": "bad_request"})
         except Exception:
+            # Keep credentials, request fields and exception details out of diagnostics.
+            logging.getLogger("signaltrial").error("unexpected assessment failure")
             return self.reply(500, {"error": "unexpected"})
         if isinstance(result, dict) and "receipt" in result:
             # JSON numbers above 2**53 lose precision in browsers.

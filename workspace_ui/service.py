@@ -5,7 +5,7 @@ import re
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from signaltrial import AssessmentError, Request, Workspace, engine
 from signaltrial.commercial import billing, economics
@@ -86,7 +86,9 @@ class Job:
             tx.close()
             while not rx.poll(0.05):
                 self.check()
-                require(child.is_alive(), "worker_failed")
+                # A child may send and exit just after the timed poll expires.
+                # Its final message (or EOF) can be waiting in the pipe.
+                require(child.is_alive() or rx.poll(), "worker_failed")
             ok, result = rx.recv()
             self.check()
             if not ok:
@@ -133,8 +135,13 @@ class Desk:
                 expires = datetime.fromisoformat(body["expires"].replace("Z", "+00:00"))
             except (ValueError, KeyError, AttributeError):
                 raise AssessmentError("invalid_scope") from None
-        key = ws.create_scope(mode=mode, authorization=authority, expires=expires)
+        # The UI record and its access scope must survive or roll back together.
+        # mode is selected from self.spaces and authority has already been validated.
+        require(expires.utcoffset() is not None and expires > _utc(), "invalid_scope")
+        key = uuid4()
         with ws._connection() as db:
+            db.execute("INSERT INTO scopes(id,mode,authorization_hash,expires) VALUES(?,?,?,?)",
+                       (key.hex, mode, _hash(authority), expires.astimezone(timezone.utc).isoformat()))
             db.execute("INSERT INTO ui_scopes(scope,context) VALUES (?,?)",
                        (key.hex, _json(context)))
         return dict(scope=key.hex, mode=mode, context=context,

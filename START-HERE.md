@@ -1,4 +1,4 @@
-# SignalTrial 0.3.0-rc1
+# SignalTrial 0.3.0-rc2
 
 **Private evaluation · Project UNKNOWN · Use synthetic records for this review**
 
@@ -33,3 +33,14 @@ For help, use **Product support** on the private SignalTrial site. Include the r
 - **Hold** means the exercise has unresolved issues or used practice data. Correctness and timing depend on the participants. A supervised session cannot verify reviewer identity or prove causation.
 
 Keep the current collection in place during review. A real engagement requires independent incident labels, authorization, approved handling and review by the people responsible for operations, security and finance.
+
+## Check and recover a workspace
+
+Close the app and all its sessions first. With a trusted private workspace on a protected local drive, run the following from the extracted folder. Replace the example directories with your own. Use py -3 instead of python3 on Windows. Backup and restore require new destinations outside the source.
+
+    python3 -m workspace_ui.maintenance check /private/workspace
+    python3 -m workspace_ui.maintenance backup /private/workspace /private/snapshot
+    python3 -m workspace_ui.maintenance restore /private/snapshot /private/recovered
+    python3 -m workspace_ui.maintenance check /private/recovered
+
+The tool checks all three SQLite ledgers, foreign keys and receipt checksums. Backup creates separate copies and a checksum manifest. Restore verifies the snapshot and never replaces an existing workspace. The manifest checks accidental damage only. Protect snapshots like the original data. Before opening a restored copy, check all subsequent withdrawals, deletions and deadlines with the data owner. Never revive withdrawn records. Run the app with --directory pointing to the recovered copy only after reconciliation. Original input files and exported downloads have separate custody and retention requirements.

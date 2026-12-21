@@ -4,3 +4,7 @@ audit-public/
 audit-private/
 baseline/
 quality-results/
+
+.edge-assets.json
+.release/
+evidence/
