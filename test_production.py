@@ -4,14 +4,14 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from signaltrial import AssessmentError
 from signaltrial.workspace import _FILENAME
 import test_workspace_ui as ui
 from workspace_ui.maintenance import operate
 from workspace_ui.server import Server
-from workspace_ui.service import Desk
+from workspace_ui.service import Desk, Job
 
 
 class ReleaseChecks(unittest.TestCase):
@@ -72,6 +72,21 @@ class ReleaseChecks(unittest.TestCase):
         self.case.error("storage_error", "begin", {"mode":"demo"})
         with space._connection() as db:
             self.assertEqual(db.execute("SELECT count(*) FROM scopes").fetchone()[0], 0)
+
+    def test_final_message_between_poll_and_exit(self):
+        with patch("workspace_ui.service.multiprocessing.get_context") as factory:
+            ctx = factory.return_value
+            rx = Mock()
+            ctx.Pipe.return_value = rx, Mock()
+            child = ctx.Process.return_value
+            child.is_alive.return_value = False
+            rx.poll.side_effect = [False, True, True]
+            rx.recv.return_value = True, {"complete": True}
+            self.assertEqual(Job(None, self.case.expires).compute({}, [], None), {"complete": True})
+            rx.recv.assert_called_once()
+            rx.poll.side_effect = [False, False]
+            with self.assertRaisesRegex(AssessmentError, "worker_failed"):
+                Job(None, self.case.expires).compute({}, [], None)
 
     def test_transport_contract(self):
         with Server(self.root) as server:

@@ -35,3 +35,20 @@ npm run build
 Keep SIGNALTRIAL_PUBLIC_ORIGIN unset for owner review. The page then omits the canonical URL, requests no indexing, disallows crawling and serves no sitemap. Access control remains on the host. Only after public approval, configure the verified bare HTTPS origin in the serving environment and rebuild. Verify the response headers, page source, crawler access and effective audience separately.
 
 Before any release, check the gateway switch, keyboard focus, narrow screens, presets, custom signals, report download and email draft. The draft stays local until the visitor sends it from their mail client. There is no intake API, attached customer database or payment checkout.
+
+## Read-only production handler
+
+The private hosted checkout builds the same authored React components with the authorized contact. Its Vite production entry invokes `node prepare-edge.mjs --release` to prepare the response table for `createWorker` in edge.mjs. The managed host checks identity. The application serves only predefined documents and assets over GET and HEAD. The health path checks that the bundle contains the required assets. It cannot verify user sign-in or inbox delivery. The development server still uses Vinext.
+
+To repeat the production route and hydration tests in this folder with the reserved contact, run the following after installing the review tools and setting CHROME_PATH.
+
+    node prepare-edge.mjs --public-test
+    node test-edge.mjs
+    node prepare-edge.mjs
+    node test-edge.mjs
+    node test-launch.mjs
+    node audit-workspace.mjs
+
+Never use an audit fixture for deployment. Production builds reject the test address. The hosted checkout keeps the same four renderer and route files (render-review.mjs, prepare-edge.mjs, edge.mjs and test-edge.mjs) plus its own entry and build configuration. Check the built entry with `node test-edge.mjs --built`. Check the managed error log and release status after each deployment. The startup check deliberately exercises a missing bundle in isolation. An actual missing bundle returns 503.
+
+The workflow stores synthetic screenshots for seven days. Use a fresh temporary workspace only. No data, email or payment is submitted. The release runbook remains applicable to commercial use. The new private candidate includes the recovery commands in START-HERE.md. Leave real data and all external transactions out of rehearsals.

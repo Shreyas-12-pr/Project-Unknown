@@ -86,7 +86,9 @@ class Job:
             tx.close()
             while not rx.poll(0.05):
                 self.check()
-                require(child.is_alive(), "worker_failed")
+                # A child may send and exit just after the timed poll expires.
+                # Its final message (or EOF) can be waiting in the pipe.
+                require(child.is_alive() or rx.poll(), "worker_failed")
             ok, result = rx.recv()
             self.check()
             if not ok:
