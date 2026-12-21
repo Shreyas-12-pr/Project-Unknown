@@ -26,7 +26,7 @@ def read(path):
 
 def assets():
     health = json.loads(read('health.json'))
-    require(health['mode'] == 'browser-only' and health['release'] == 'workspace-3', 'Unexpected service profile')
+    require(health['mode'] == 'browser-only' and health['release'] == 'workspace-4', 'Unexpected service profile')
     for name in ['model.js', 'app.js', 'sample.js', 'style.css']:
         require(read(name) == (Path('public_workspace/web') / name).read_text(encoding='utf8'),
                 'Source mismatch for ' + name)
