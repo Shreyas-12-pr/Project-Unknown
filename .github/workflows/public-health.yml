@@ -4,8 +4,8 @@ on:
   schedule:
     - cron: '17 */6 * * *'
   push:
-    branches: [main, release/public-verification]
-    paths: ['check_public.py', '.github/workflows/public-health.yml']
+    branches: [main, release/public-browser-checks]
+    paths: ['check_public.py', 'check_public_browser.py', '.github/workflows/public-health.yml']
 permissions:
   contents: read
 jobs:
@@ -18,3 +18,4 @@ jobs:
           persist-credentials: false
       - run: python3 -m unittest test_public
       - run: python3 check_public.py
+      - run: python3 check_public_browser.py
