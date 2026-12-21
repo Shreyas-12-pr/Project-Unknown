@@ -32,7 +32,7 @@ jobs:
       - name: Render the original release with the same harness
         run: |
           mkdir baseline
-          git archive 636409eb2f244d99c0bf88ef9896cd934b76ebd0:product_site app public | tar -x -C baseline
+          git -C .. archive 636409eb2f244d99c0bf88ef9896cd934b76ebd0 product_site/app product_site/public | tar --strip-components=1 -x -C baseline
           cp render-review.mjs baseline/
           cd baseline && node render-review.mjs
       - name: Check accessibility, layout, keyboard and mobile Lighthouse
