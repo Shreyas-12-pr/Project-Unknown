@@ -21,6 +21,14 @@ Choose **Explore sample → Confirm mapping → Run comparison**. Inspect **Addi
 
 The [Phase 05 guide](docs/product/PHASE-05-WORKSPACE.md) covers JSON imports, required fields, report privacy, storage and removal. This preview uses a private browser session on the same computer. Use synthetic test data until customer security controls have been reviewed.
 
+### Read-only telemetry imports
+
+Choose **Use local records**, then **Incident CSV** or **OpenTelemetry logs · JSONL**. Try the [example CSV](examples/telemetry/incidents.csv) or [OTLP snapshot](examples/telemetry/incidents.jsonl) with the [field mapping](examples/telemetry/mapping.json). Both describe the same ten synthetic incidents. The original JSON workflow remains available.
+
+Choose **Indexed** for an exact search with up to 16 signals and 256 records. Standard stays at 12 signals and 100 records. A weight ceiling is optional. A policy can be affordable and still fail the incident replay.
+
+See the [Phase 06 guide](docs/product/PHASE-06-TELEMETRY.md) for the import contract, read-only CLI, measured performance and limits.
+
 ## Run the demo
 
 From a checkout of the repository, run these commands in the root directory.

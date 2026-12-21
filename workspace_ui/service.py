@@ -1,6 +1,7 @@
 """Single-user orchestration. Only the parent process owns the ledger and commits."""
 import json
 import multiprocessing
+import re
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -154,6 +155,7 @@ class Desk:
                     rows.append(dict(scope=raw, service=item["context"]["service"],
                                      created=row["created"], inputs=row["inputs"], code=row["code"],
                                      version=row["version"], run=row["run"], manual=row["manual"],
+                                     profile=row.get("profile", "standard"), source=item["declaration"].get("source", "native"),
                                      required=row["required"], status=p["status"], cost=str(p["cost"]),
                                      expires=expires, compatible=item["compatible"],
                                      evidence=item["declaration"]["evidence"],
@@ -165,31 +167,40 @@ class Desk:
                         raise
         return dict(rows=sorted(rows, key=lambda r: r["created"], reverse=True), cleanup=cleanup)
 
-    def _run(self, ws, key, body, info, data, later, inputs):
+    def _run(self, ws, key, body, info, data, later, inputs, specs):
         require(body.get("confirmed") is True, "mapping")
         require(body.get("inputs") == inputs, "changed")
         names = list(data["signals"])
         reasons = body.get("reasons", {})
         require(isinstance(reasons, dict) and set(reasons) <= set(names), "invalid_selection")
         locks = tuple(k for k in names if k in reasons)
+        require(all(s["name"] in locks for s in specs if s.get("required")), "missing_lock")
+        source, profile = body.get("source", "native"), body.get("profile", "standard")
+        limit = body.get("limit", "")
+        require(isinstance(limit, str) and (not limit or re.fullmatch(r"[0-9]{1,128}", limit)),
+                "weight_limit")
         manual = body.get("manual")
         require(manual is None or isinstance(manual, list), "invalid_selection")
         request = Request(Path("."), required=locks,
-                          manual=None if manual is None else tuple(manual), request_id=key)
+                          manual=None if manual is None else tuple(manual), request_id=key,
+                          profile=profile, max_weight=int(limit) if limit else None)
         evidence = body.get("evidence")
         require(evidence in ("Independent", "Unknown", "Retrospective"), "missing_information")
-        declaration = dict(reasons={str(names.index(k)+1): text_field(reasons, k) for k in locks},
+        declaration = dict(source=source, profile=profile,
+                           reasons={str(names.index(k)+1): text_field(reasons, k) for k in locks},
                            origin="Exploratory" if manual is None else text_field(body, "origin"),
                            units=text_field(body, "units"),
                            labels=text_field(body, "labels"), evidence=evidence)
+        # Re-encoding or reordering identical later rows cannot create fresh evidence.
+        challenge_key = _hash(sorted(later, key=lambda row: row[0])) if later else None
         if info["mode"] == "demo":
             declaration["evidence"] = "Retrospective"
         elif not later:
             declaration["evidence"] = "Unknown"
         elif not info["declaration"]:
             with ws._connection() as db:
-                if db.execute("SELECT 1 FROM ui_scopes WHERE challenge=? AND scope<>?",
-                              (inputs[1], key.hex)).fetchone():
+                if db.execute("SELECT 1 FROM ui_scopes WHERE challenge IN (?,?) AND scope<>?",
+                              (challenge_key, inputs[1] if source == "native" else None, key.hex)).fetchone():
                     declaration["evidence"] = "Retrospective"
         elif info["declaration"]["evidence"] == "Retrospective":
             declaration["evidence"] = "Retrospective"
@@ -204,7 +215,7 @@ class Desk:
                 job.check()
                 job.committing = True
             db.execute("UPDATE ui_scopes SET declaration=?, challenge=? WHERE scope=?",
-                       (_json(declaration), inputs[1], key.hex))
+                       (_json(declaration), challenge_key, key.hex))
         try:
             ws._assess(key, request, data, later, inputs, compute=job.compute,
                        declaration=[info["context"], declaration], on_save=save)
@@ -254,12 +265,12 @@ class Desk:
             return dict(expires=info["expires"])
         if action in ("preview", "run", "attach", "inspect") or (
                 action == "export" and body.get("detail") is True):
-            data, later, inputs = snapshot(mode, body)
+            data, later, inputs, specs = snapshot(mode, body)
             if action == "preview":
                 self._meta(ws, key)
-                return preview(data, later, inputs)
+                return preview(data, later, inputs, specs)
             if action == "run":
-                return self._run(ws, key, body, info, data, later, inputs)
+                return self._run(ws, key, body, info, data, later, inputs, specs)
         record = self._open(ws, key)
         run = record["receipt"]
         if action == "open":
@@ -280,10 +291,12 @@ class Desk:
         detail = action == "export" and body.get("detail") is True
         result = None
         if action in ("inspect", "attach") or detail:
-            require(inputs == run["inputs"] and record["compatible"], "changed")
+            require(inputs == run["inputs"] and record["compatible"]
+                    and body.get("source", "native") == record["declaration"].get("source", "native")
+                    and body.get("profile", "standard") == run.get("profile", "standard"), "changed")
             policies = run["analysis"]["policies"]
             if action == "attach":
-                result = preview(data, later, inputs)
+                result = preview(data, later, inputs, specs)
             elif action == "inspect":
                 policy = next((p for p in policies if p["id"] == body["policy"]), None)
                 require(policy is not None)

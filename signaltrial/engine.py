@@ -4,7 +4,8 @@ from itertools import combinations
 
 import lab
 
-from .contracts import AssessmentError, Request
+from . import optimizer
+from .contracts import AssessmentError, Request, validate
 
 _ORIGINS = {
     "Full collection": ("baseline", "None", None),
@@ -56,8 +57,10 @@ def _audit(signals, selected, earlier, incoming, baseline, reported):
 
 def analyze(data, later, request: Request):
     """Return only aggregate audits and ordinal fields. Preserve original fit semantics."""
+    validate(data, later, request)
+    search = optimizer.study if request.profile == "indexed" else lab.study
     try:
-        result = lab.study(data, later, request.required, request.manual)
+        result = search(data, later, request.required, request.manual)
     except RuntimeError:
         raise AssessmentError("verification_failed") from None
     except (ValueError, TypeError, IndexError, KeyError, OverflowError):
@@ -108,5 +111,9 @@ def analyze(data, later, request: Request):
     _ensure(len(coverage) == 3 and count >= coverage[0] >= coverage[1] >= coverage[2] >= 0)
     for k, total in enumerate(coverage):
         _ensure((f"refit-{k}" in ids) == (total > 0))
+    if request.max_weight is not None:
+        for policy in policies:
+            policy["headroom"] = request.max_weight - policy["cost"]
+            policy["within_limit"] = policy["headroom"] >= 0
     return dict(tried=count, coverage=result["coverage"], rows=result["rows"],
                 source_count=result["source_count"], policies=policies)

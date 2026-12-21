@@ -1,0 +1,179 @@
+{
+  "python": "3.12.16",
+  "os": "Linux",
+  "cpus": 9,
+  "workload": "four categories, alternating labels, paired sources",
+  "warmups": 1,
+  "trials": 5,
+  "cases": [
+    {
+      "signals": 6,
+      "rows": 32,
+      "seed": 41,
+      "standard": {
+        "median_ms": 3.726,
+        "observations_ms": [
+          4.325,
+          3.918,
+          3.726,
+          3.605,
+          3.671
+        ]
+      },
+      "indexed": {
+        "median_ms": 2.619,
+        "observations_ms": [
+          2.293,
+          2.754,
+          2.619,
+          3.183,
+          2.334
+        ]
+      },
+      "median_ratio": 1.42,
+      "tried": 63,
+      "coverage": [
+        19,
+        0,
+        0
+      ],
+      "checked": [
+        90,
+        66,
+        100
+      ],
+      "result_sha256": "bf249b90cc01e82b40fd4cc2b46bce84a4e0a57d079158a6088597795d26defc"
+    },
+    {
+      "signals": 10,
+      "rows": 80,
+      "seed": 41,
+      "standard": {
+        "median_ms": 125.908,
+        "observations_ms": [
+          126.483,
+          131.941,
+          114.973,
+          121.994,
+          125.908
+        ]
+      },
+      "indexed": {
+        "median_ms": 25.254,
+        "observations_ms": [
+          24.874,
+          24.769,
+          25.349,
+          26.303,
+          25.254
+        ]
+      },
+      "median_ratio": 4.99,
+      "tried": 1023,
+      "coverage": [
+        477,
+        47,
+        0
+      ],
+      "checked": [
+        576,
+        448,
+        576
+      ],
+      "result_sha256": "001a5ec127ac3fefaedccb9e6d2a0a45ea69adc0088b6e768408b8b1980728cb"
+    },
+    {
+      "signals": 12,
+      "rows": 100,
+      "seed": 41,
+      "standard": {
+        "median_ms": 1085.833,
+        "observations_ms": [
+          1027.361,
+          1085.833,
+          1088.38,
+          1077.867,
+          1107.318
+        ]
+      },
+      "indexed": {
+        "median_ms": 52.865,
+        "observations_ms": [
+          52.595,
+          52.865,
+          53.991,
+          58.243,
+          51.762
+        ]
+      },
+      "median_ratio": 20.54,
+      "tried": 4095,
+      "coverage": [
+        2441,
+        529,
+        19
+      ],
+      "checked": [
+        900,
+        700,
+        900
+      ],
+      "result_sha256": "c9cf70463b27e40567032e1fb910b3a7876ea92a9766d629a04ff5c191832e5b"
+    },
+    {
+      "signals": 14,
+      "rows": 160,
+      "seed": 41,
+      "indexed": {
+        "median_ms": 170.885,
+        "observations_ms": [
+          165.208,
+          170.885,
+          161.091,
+          206.259,
+          176.219
+        ]
+      },
+      "tried": 16383,
+      "coverage": [
+        9745,
+        2006,
+        74
+      ],
+      "checked": [
+        2304,
+        1792,
+        2304
+      ],
+      "result_sha256": "5b3d8164b003c592098eb31be7bf8fd33cbfc242a7c31aec66e6d69ab9e517ad"
+    },
+    {
+      "signals": 16,
+      "rows": 256,
+      "seed": 41,
+      "indexed": {
+        "median_ms": 554.175,
+        "observations_ms": [
+          544.848,
+          565.206,
+          579.918,
+          529.632,
+          554.175
+        ]
+      },
+      "tried": 65535,
+      "coverage": [
+        42208,
+        10332,
+        477
+      ],
+      "checked": [
+        5852,
+        4552,
+        5980
+      ],
+      "result_sha256": "d42e8172d3e21923afe36a2f654bd1bbadffdf515703fb6f82bd9f47a6544ffa"
+    }
+  ],
+  "peak_process_mib": 19.37
+}

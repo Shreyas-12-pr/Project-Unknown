@@ -73,7 +73,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(500, {"error": "unexpected"})
         if isinstance(result, dict) and "receipt" in result:
             # JSON numbers above 2**53 lose precision in browsers.
-            for policy in result["receipt"]["analysis"]["policies"]:
+            receipt = result["receipt"]
+            if receipt.get("max_weight") is not None:
+                receipt["max_weight"] = str(receipt["max_weight"])
+            for policy in receipt["analysis"]["policies"]:
+                if "headroom" in policy:
+                    policy["headroom"] = str(policy["headroom"])
                 policy["cost"] = str(policy["cost"])
         self.reply(200, result, "application/zip" if isinstance(result, bytes) else "application/json")
 

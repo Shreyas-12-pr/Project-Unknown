@@ -4,6 +4,7 @@ from itertools import combinations
 from pathlib import Path
 
 from signaltrial import AssessmentError, Request
+from signaltrial.adapters import import_export
 from signaltrial.contracts import parse_input, read_input, validate
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,7 +17,12 @@ def require(ok, code="bad_request"):
 
 
 def snapshot(mode, payload):
+    source = payload.get("source", "native")
+    profile = payload.get("profile", "standard")
+    require(source in ("native", "csv", "otlp"), "source_format")
+    specs = []
     if mode == "demo":
+        require(source == "native" and profile == "standard", "demo_files_only")
         data, first = read_input(ROOT / "sample.json", "dataset")
         later, second = read_input(ROOT / "challenge.json", "challenge")
     else:
@@ -25,15 +31,22 @@ def snapshot(mode, payload):
                 raw = b64decode(payload[role], validate=True)
             except (ValueError, TypeError, KeyError):
                 raise AssessmentError("invalid_file", role) from None
-            return parse_input(raw, role)
-        data, first = decode("dataset")
-        later, second = decode("challenge") if payload.get("challenge") is not None else ([], None)
-    validate(data, later, Request(Path(".")))
+            return raw
+        if source == "native":
+            require("mapping" not in payload, "source_format")
+            data, first = parse_input(decode("dataset"), "dataset")
+            later, second = (parse_input(decode("challenge"), "challenge")
+                             if payload.get("challenge") is not None else ([], None))
+        else:
+            require("challenge" not in payload, "source_format")
+            data, later, (first, second), specs = import_export(
+                source, decode("dataset"), decode("mapping"), profile)
+    validate(data, later, Request(Path("."), profile=profile))
     fields = data["signals"]
     labels = [x for name, (group, _) in fields.items() for x in (name, group)]
     labels.extend(x for row in data["train"] + data["holdout"] + later for x in row[:2])
     require(all(len(x) <= 128 for x in labels), "label_length")
-    return data, later, [first, second]
+    return data, later, [first, second], specs
 
 
 def windows(data, later):
@@ -45,8 +58,8 @@ def windows(data, later):
                      if j >= start and rows[i][1] != rows[j][1]]
 
 
-def preview(data, later, inputs):
-    return dict(inputs=inputs, rows=[len(data["train"]), len(data["holdout"]), len(later)],
+def preview(data, later, inputs, specs):
+    return dict(inputs=inputs, specs=specs, rows=[len(data["train"]), len(data["holdout"]), len(later)],
                 pairs=[len(pairs) for _, pairs in windows(data, later)],
                 fields=[dict(name=k, group=g, weight=str(w))
                         for k, (g, w) in data["signals"].items()])

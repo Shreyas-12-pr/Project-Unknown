@@ -156,6 +156,42 @@ class BrowserJourney(unittest.TestCase):
         click("#history")
         click("[data-do=open]")
         wait("[data-do=reconnect]")
+        for source, filename in (("csv", "incidents.csv"), ("otlp", "incidents.jsonl")):
+            click("#new")
+            click("[data-do=local]")
+            wait("#scope")
+            js("""for (const el of document.querySelectorAll('#scope input:not([type=checkbox])'))
+                  el.value = el.type==='datetime-local' ? '2099-01-01T10:00' : 'Synthetic';""")
+            click("#authorized")
+            click("#scope .primary")
+            wait("#format")
+            js("""const input=document.querySelector('#format');
+                  input.value=arguments[0]; input.dispatchEvent(new Event('change',{bubbles:true}));
+                  document.querySelector('#profile').value='indexed'""", source)
+            upload("#dataset", "examples/telemetry/" + filename)
+            upload("#challenge", "examples/telemetry/mapping.json")
+            click("#upload .primary")
+            wait("#mapping")
+            self.assertIn("Cut points 100, 400", js("return document.querySelector('#mapping').innerText"))
+            js("document.querySelectorAll('#mapping input').forEach(e=>e.value='Synthetic')")
+            click("#confirm")
+            click("#mapping button.primary")
+            wait("#run")
+            self.assertTrue(js("return document.querySelector('#l3').disabled"))
+            click("[data-do=none]")
+            click("#k2")
+            js("""document.querySelector('[name=origin]').value='Fixture';
+                  document.querySelector('#r3').value='Alert';
+                  document.querySelector('#limit').value='12'""")
+            click("#run")
+            wait("[data-id=manual]")
+            self.assertIn("Within · 2 left", js("return document.querySelector('main').innerText"))
+            if source == "otlp":
+                self.assertIn("Retrospective", js("return document.querySelector('main').innerText"))
+            click("[data-id=manual]")
+            wait("#detail h2")
+            click("[data-do=results]")
+        print("Read-only CSV and OTLP journeys passed with locks, budget and conflict inspection.")
         self.assertTrue(js("return performance.getEntriesByType('resource').every("
                            "e=>new URL(e.name).origin===location.origin)"))
         print("Browser journey passed: demo, gateway conflict, ZIP, widths, import and history.")

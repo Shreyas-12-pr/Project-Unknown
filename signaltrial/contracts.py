@@ -12,6 +12,7 @@ API_VERSION = 1
 MAX_BYTES = 2_000_000
 MAX_FIELDS = 12
 MAX_ROWS = 100
+PROFILES = {'standard': (MAX_FIELDS, MAX_ROWS), 'indexed': (16, 256)}
 
 
 class AssessmentError(Exception):
@@ -33,6 +34,8 @@ class Request:
     manual: tuple[str, ...] | None = field(default=None, repr=False)
     request_id: UUID = field(default_factory=uuid4)
     version: int = API_VERSION
+    profile: str = "standard"
+    max_weight: int | None = None
 
 
 def digest(content: bytes) -> str:
@@ -58,7 +61,7 @@ def _reject_number(_):
     raise ValueError
 
 
-def read_input(path: Path, role: str):
+def read_bytes(path: Path, role: str):
     """Check type before and after opening. Never read a whole unbounded file."""
     try:
         if (not isinstance(path, Path) or path.as_posix().startswith("//")
@@ -70,7 +73,13 @@ def read_input(path: Path, role: str):
             raw = stream.read(MAX_BYTES + 1)
     except (OSError, ValueError, OverflowError):
         raise AssessmentError("unreadable", role) from None
-    return parse_input(raw, role)
+    if len(raw) > MAX_BYTES:
+        raise AssessmentError("too_large", role)
+    return raw
+
+
+def read_input(path: Path, role: str):
+    return parse_input(read_bytes(path, role), role)
 
 
 def parse_input(raw: bytes, role: str):
@@ -98,10 +107,16 @@ def _text(value):
 
 def validate(data, later, request: Request):
     """Validate all three windows before passing any data to the optimizer."""
+    if not isinstance(request.profile, str) or request.profile not in PROFILES:
+        raise AssessmentError("unknown_profile")
+    max_fields, max_rows = PROFILES[request.profile]
+    if request.max_weight is not None and (type(request.max_weight) is not int or
+                                           not 0 <= request.max_weight < 10 ** 128):
+        raise AssessmentError("weight_limit")
     if not isinstance(data, dict) or set(data) != {"signals", "train", "holdout"}:
         raise AssessmentError("dataset_shape")
     signals = data["signals"]
-    if not isinstance(signals, dict) or not 1 <= len(signals) <= MAX_FIELDS:
+    if not isinstance(signals, dict) or not 1 <= len(signals) <= max_fields:
         raise AssessmentError("signal_count")
     for index, (name, spec) in enumerate(signals.items(), 1):
         if (not _text(name) or not isinstance(spec, list) or len(spec) != 2
@@ -111,7 +126,7 @@ def validate(data, later, request: Request):
     windows = {"train": data["train"], "holdout": data["holdout"], "challenge": later}
     if not all(isinstance(rows, list) for rows in windows.values()):
         raise AssessmentError("window_shape")
-    if sum(map(len, windows.values())) > MAX_ROWS:
+    if sum(map(len, windows.values())) > max_rows:
         raise AssessmentError("row_limit")
     seen = set()
     for window, rows in windows.items():

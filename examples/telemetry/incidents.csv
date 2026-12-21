@@ -1,0 +1,11 @@
+case.id,case.label,case.split,latency.ms,http.status,worker.queue,probe.result,db.wait.ms
+001,healthy,train,45.5,200,idle,ok,3
+002,worker,train,512.2,502,full,error,8
+003,database,train,461,504,idle,slow,62.9
+004,healthy,train,48,200,idle,ok,2
+005,worker,holdout,454,502,full,error,8
+006,healthy,holdout,99.5,200,idle,ok,6
+007,database,holdout,400,504,idle,slow,25.5
+008,gateway,challenge,125,502,idle,error,4
+009,healthy,challenge,65,200,idle,ok,5
+010,worker,challenge,468,502,full,error,18

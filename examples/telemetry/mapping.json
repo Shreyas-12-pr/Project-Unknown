@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "id": "case.id",
+  "label": "case.label",
+  "window": "case.split",
+  "signals": [
+    {
+      "name": "duration_band",
+      "column": "latency.ms",
+      "group": "gateway",
+      "weight": 4,
+      "type": "bucket",
+      "cuts": [
+        "100",
+        "400"
+      ]
+    },
+    {
+      "name": "http_status",
+      "column": "http.status",
+      "group": "gateway",
+      "weight": 5,
+      "type": "integer"
+    },
+    {
+      "name": "queue",
+      "column": "worker.queue",
+      "group": "worker",
+      "weight": 3,
+      "type": "text"
+    },
+    {
+      "name": "probe",
+      "column": "probe.result",
+      "group": "probe",
+      "weight": 7,
+      "type": "text",
+      "required": true
+    },
+    {
+      "name": "db_wait",
+      "column": "db.wait.ms",
+      "group": "database",
+      "weight": 2,
+      "type": "bucket",
+      "cuts": [
+        "25.5"
+      ]
+    }
+  ]
+}
