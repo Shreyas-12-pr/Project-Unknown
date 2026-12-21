@@ -77,6 +77,20 @@ class ExactSearch(unittest.TestCase):
         with self.assertRaisesRegex(AssessmentError, "unknown_profile"):
             validate(data, later, replace(INDEXED, profile="other"))
 
+    def test_full_width_oracle_with_a_mandatory_signal(self):
+        # Eight groups of two. Every signal separates every unlike pair.
+        # With f01 locked there are 2 choices in its group and 3 nonempty
+        # choices in each of seven others. Count sets using 1 or 2 groups.
+        data, later = generate(16, 256)
+        for row in data["train"] + data["holdout"] + later:
+            row[2:] = [int(row[1] == "X")] * 16
+        result = engine.analyze(data, later, replace(INDEXED, required=("f01",)))
+        self.assertEqual(result["tried"], 32768)
+        self.assertEqual(result["coverage"], [32768, 32768-2, 32768-2-2*7*3])
+        winners = {p["target"]: p["fields"] for p in result["policies"]
+                   if p["id"].startswith("refit")}
+        self.assertEqual(winners, {0: [1], 1: [1, 3], 2: [1, 3, 5]})
+
     def test_profile_and_weight_are_frozen(self):
         with tempfile.TemporaryDirectory() as tmp:
             ws = Workspace(Path(tmp) / "records")
