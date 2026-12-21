@@ -1,0 +1,10 @@
+import {mkdirSync,copyFileSync,writeFileSync,readFileSync} from 'node:fs';
+const base='https://signaltrial-workspace.sagepony4096.chatgpt.site/';
+if(!/^https:\/\/signaltrial-workspace\.[a-z0-9-]+\.chatgpt\.site\/$/.test(base))throw Error('Use the verified workspace origin');
+mkdirSync('dist',{recursive:true});
+for(const name of ['app.js','sample.js','model.js','favicon.svg','checkout.csv','style.css'])copyFileSync('web/'+name,'dist/'+name);
+let html=readFileSync('web/index.html','utf8');
+writeFileSync('dist/index.html',html);
+writeFileSync('dist/robots.txt','User-agent: *\nAllow: /\n'+'Sitemap: '+base+'sitemap.xml\n');
+writeFileSync('dist/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+base+'</loc></url></urlset>\n');
+writeFileSync('dist/health.json',JSON.stringify({product:'SignalTrial',release:'workspace-2',mode:'browser-only'}));

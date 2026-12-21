@@ -1,0 +1,26 @@
+name: Workspace quality
+on:
+  workflow_dispatch:
+  push:
+    branches: [release/hosted-workspace]
+  pull_request:
+    paths: ['public_workspace/**', 'workspace_reference.py', 'signaltrial/optimizer.py', 'signaltrial/commercial.py', 'demo_reference.py', 'sample.json', 'challenge.json', '.github/workflows/workspace-quality.yml']
+permissions:
+  contents: read
+jobs:
+  quality:
+    timeout-minutes: 7
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 workspace_reference.py > reference.json
+      - run: cd public_workspace && node --check web/app.js && node verify.mjs ../reference.json && node build.mjs
+      - if: github.event_name != 'pull_request'
+        run: npm --prefix product_site install --include=dev --no-audit --no-fund --ignore-scripts
+      - if: github.event_name != 'pull_request'
+        run: CHROME_PATH="$(command -v google-chrome)" node public_workspace/live-audit.mjs

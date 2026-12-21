@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link href="https://signaltrial-workspace.sagepony4096.chatgpt.site/" rel="canonical">
+<meta property="og:title" content="SignalTrial | Telemetry policy replay">
+<meta property="og:description" content="Explore observability costs and incident diagnosis under collector loss with an interactive checkout replay.">
+<title>SignalTrial Workspace | Compare telemetry policies</title>
+<meta name="description" content="Compare monitoring signals, investigate ambiguous incidents during collector outages and model invoice changes in your browser with SignalTrial.">
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#102f29">
+<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#replay">Skip to workspace</a>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M5 9V5h14v4m-14 5v6h14v-6M12 8v8m-3-3 3 3 3-3"/></symbol>
+<symbol id="i-load" viewBox="0 0 24 24"><path d="M3 19V5h6l3 3h9v11zM12 11v6m-3-3h6"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></symbol>
+<symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0"/></symbol>
+<symbol id="i-tune" viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h11m4 0h3"/><circle cx="10" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></symbol>
+<symbol id="i-stack" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+</defs></svg>
+<header><div class="wrap top">
+<a class="brand" href="#replay"><svg width="38" height="36" viewBox="0 0 46 40" aria-hidden="true"><path d="M4 21h10l5-16 8 29 5-15h10" stroke="#95efc3" fill="none" stroke-width="3.5" stroke-linejoin="round"/><circle cx="4" cy="21" r="3.3" fill="#95efc3"/><circle cx="42" cy="19" r="3.3" fill="#ffad89"/></svg>SignalTrial</a>
+<nav aria-label="Workspace"><a href="#replay">Replay</a><a href="#billing">Cost model</a><a href="#guide">Guide</a></nav>
+<a class="about" href="https://signaltrial.bonnyflounder128.chatgpt.site/#pilot" rel="noreferrer">Discuss a pilot</a>
+</div></header>
+<main itemscope itemtype="https://schema.org/WebApplication" class="wrap" tabindex="-1" id="main">
+<meta itemprop="name" content="SignalTrial Workspace"><meta itemprop="applicationCategory" content="DeveloperApplication"><meta itemprop="operatingSystem" content="Web browser">
+<meta itemprop="description" content="Compare telemetry policies and observability costs with synthetic incident data.">
+<noscript>Enable JavaScript to use the local replay engine. No account is needed.</noscript>
+<section id="replay" aria-labelledby="headline">
+<div class="intro"><div><div class="eyebrow"><svg class="ico" aria-hidden="true"><use href="#i-stack"/></svg><span id="dataset">SYNTHETIC SAMPLE</span></div><h1 id="headline" tabindex="-1">Checkout replay</h1><p id="sub">13 incidents · 8 signals · 5 collectors</p></div>
+<div class="actions"><button id="import"><svg class="ico" aria-hidden="true"><use href="#i-load"/></svg>Load CSV</button><button id="export" class="primary"><svg class="ico" aria-hidden="true"><use href="#i-save"/></svg>Export report</button></div></div>
+<div class="policies"><div role="group" aria-label="Policy presets" id="presets"></div><button id="pin" class="flat"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg>Pin comparison</button></div>
+<div id="pinned" hidden></div>
+<div id="notice" role="status"></div>
+<div class="dashboard">
+<section class="card signals" aria-labelledby="signals-title">
+<div class="bar"><h2 id="signals-title">Retained signals</h2><button class="flat" id="reset">Reset</button></div>
+<div class="field cap" aria-hidden="true"><span>Signal</span><span>Collector</span><span>Weight</span><span>Lock</span></div>
+<div id="signals"></div>
+<div class="bottom"><button id="fit" class="green"><svg class="ico" aria-hidden="true"><use href="#i-tune"/></svg>Find lowest weight</button>
+<p>Locks keep essential signals. The search uses training and holdout cases only.</p><a href="#findings" class="jump">Skip to results</a></div>
+</section>
+<div class="right">
+<section class="panel" id="findings" tabindex="-1" aria-labelledby="policy">
+<div class="bar"><h2 id="policy">Policy results</h2><span id="verdict"></span></div>
+<div class="metrics"><div>Modeled weight<strong id="weight"></strong></div><div>Pairs in conflict<strong id="conflicts"></strong></div><div>Signals kept<strong id="kept"></strong></div></div>
+<div id="windows"></div>
+<p class="legend"><span>Each block is a pair</span><span><i></i>Distinct</span><span><i class="loss"></i>Conflict</span></p>
+<p class="sr" role="status" aria-atomic="true" id="live"></p>
+</section>
+<section class="card inspector" id="inspector" aria-labelledby="inspect-heading"><div class="bar"><h2 id="inspect-heading">Conflict inspector</h2><span id="position"></span></div>
+<div id="pairs"></div><div id="detail" aria-live="polite"></div>
+</section></div></div>
+</section>
+<section id="billing" hidden aria-labelledby="billTitle"><div class="intro"><div><div class="eyebrow">Illustrative · INR</div><h1 tabindex="-1" id="billTitle">Cost model</h1><p>Compare a single monthly meter over 12 months.</p></div><button id="billReset">Reset example</button></div>
+<div class="billgrid"><section class="card expense"><h2>Monthly terms</h2><p>Use fictional amounts in whole rupees. Enter metered usage separately from replay weights.</p>
+<form id="terms" autocomplete="off"><div id="inputs"></div><button class="primary" type="submit">Calculate difference</button><p id="billError" role="alert"></p></form></section>
+<div><section id="forecast" class="panel" aria-label="Estimated invoice difference" aria-live="polite"></section>
+<section class="card expense"><h2>How the model works</h2><p>Each invoice is the greater of the monthly minimum and the fixed charge plus usage times the rate. The annual difference subtracts setup and assessment costs once.</p><p>Try 80 proposed units instead of 73. The example hits the same minimum at both levels.</p><p>Single-rate INR only. Tiered rates, credits, tax, commitments and changing usage need separate review. No payments are processed.</p></section></div></div></section>
+<section id="guide" hidden aria-labelledby="guideTitle"><div class="intro"><div><div class="eyebrow">Project UNKNOWN</div><h1 id="guideTitle" tabindex="-1">Replay guide</h1><p>Compare telemetry policies for incident diagnosis and observability cost optimization.</p></div></div>
+<div class="guidebody card"><h2>Start with the checkout example</h2>
+<ol><li>Open <a href="#replay">Replay</a>. Choose <b>Initial cut</b>. It weighs 20 and leaves 12 conflicts across 63 pairs.</li><li>Choose <b>Additive repair</b>. Inspect cases 10 and 12. Losing the gateway hides the difference between 502 and 503. Restoring an omitted worker clue separates this pair.</li><li>Pin the selection and try <b>Grid selection</b>. It has zero conflicts in the example. This retrospective result cannot prove safety or savings in production.</li><li>Lock a required signal and choose <b>Find lowest weight</b>. The search tests every eligible subset against training and holdout. The later challenge is only used for evaluation. When the fitting windows cannot be separated, no policy is proposed.</li><li>Export the current comparison as text. The report includes retained signal names, source names for failures and numbered case positions. It omits raw readings and diagnosis labels. Use the separate <a href="#billing">cost model</a> to check an illustrative invoice.</li></ol>
+<h2>What counts as a conflict?</h2><p>Only cases with different diagnoses are compared. Each pair counts once, in the later of its two windows. If all distinguishing signals come from one collector, losing it makes the incidents look the same. A pair can also be identical before an outage.</p>
+<h2>Working with a CSV</h2><p>Download the <a href="/checkout.csv" download="signaltrial-template.csv">synthetic template</a>. Use a simple, unquoted UTF-8 file no larger than 200 KB, with 4–100 incidents and 1–12 signals. Preserve leading zeros in a text editor. The first three columns are <code>id,diagnosis,window</code>. Each other header is <code>name@collector@weight</code>. Use unique signal names and a positive integer weight up to 999999.</p>
+<p>Every row needs a unique alias, a diagnosis, one of <code>train</code>, <code>holdout</code> or <code>challenge</code>, and one nonempty category per signal. Include all three windows and at least two training diagnoses. Readings are compared as exact text. For example, 01 and 1 differ. Start signal and collector names with a letter. Use up to 31 characters with letters, digits, dots, hyphens and underscores. Other labels may start with a letter, digit or underscore and may include spaces, up to 48 characters. Use ASCII. Avoid quotes, commas, formulas and blank lines.</p>
+<h2>Privacy and support</h2><p>Use synthetic examples only. File contents and calculations stay in this browser tab. Refreshing clears the active comparison. Downloads remain on your device. Hosting services can receive normal page-request metadata. There is no sign-in, saved account, live telemetry connection or automatic monitoring change.</p><p>The private desktop application provides additional workflows such as mapped telemetry imports, stored history and supervised exercises. <a href="https://signaltrial.bonnyflounder128.chatgpt.site/#pilot" rel="noreferrer">Prepare a pilot or support email</a> on the original site. Do not send logs, personal data or credentials.</p></div></section>
+</main>
+<footer class="wrap"><span>SignalTrial · Project UNKNOWN</span><span>Browser only · Synthetic data</span><a href="#guide">Privacy &amp; help</a></footer>
+<dialog id="fileDialog" aria-labelledby="loadTitle"><div class="bar"><h2 id="loadTitle">Load a synthetic CSV</h2><button class="flat" id="close" aria-label="Close"><svg aria-hidden="true" class="ico"><use href="#i-x"/></svg></button></div>
+<p>Choose a prepared synthetic example. Processing stays in this tab. Do not use production records or personal data.</p>
+<p><a href="/checkout.csv" download="signaltrial-template.csv">Download CSV template</a> · <a href="#guide" id="format">Format guide</a></p>
+<form id="fileForm"><label for="file">CSV file · up to 200 KB</label><input type="file" id="file" accept=".csv,text/csv" required><p id="fileError" role="alert"></p>
+<div class="actions"><button id="sample" type="button">Use checkout sample</button><button type="submit" class="primary">Load replay</button></div></form></dialog>
+</body></html>
