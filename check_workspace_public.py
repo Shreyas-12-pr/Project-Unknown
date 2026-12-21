@@ -1,5 +1,8 @@
 """Read-only production acceptance test. A fresh Chrome profile visits a fixed public origin."""
+import base64
+import hashlib
 import json
+import re
 from pathlib import Path
 import tempfile
 import time
@@ -29,7 +32,18 @@ def assets():
                 'Source mismatch for ' + name)
     require(URL + 'sitemap.xml' in read('robots.txt'), "Missing crawler reference")
     require('<loc>' + URL + '</loc>' in read('sitemap.xml'), "Unexpected sitemap")
-    require('href="' + URL + '" rel="canonical"' in read(''), "Unexpected canonical")
+    html = read('')
+    require('href="' + URL + '" rel="canonical"' in html, "Unexpected canonical")
+    # Identify a possible hosting injection using fixed, non-personal signatures only.
+    for source in re.findall(r'<script[^>]*>(.*?)</script>', html, flags=re.S | re.I):
+        if not source.strip():
+            continue
+        digest = base64.b64encode(hashlib.sha256(source.encode()).digest()).decode()
+        labels = [label for label in ['cloudflare','/cdn-cgi/','__CF','challenge-platform','postMessage',
+                  'window.parent','chatgpt','iframe','resize','cookie','fetch(','XMLHttpRequest',
+                  'localStorage','navigator','sendBeacon','WebSocket','analytics','document','location',
+                  'addEventListener','console.','top.', 'window.self', 'robots', 'openai'] if label in source]
+        print('Extra script signature', len(source), digest, labels, flush=True)
     print('PASS anonymous HTTPS, health, robots, sitemap and canonical', flush=True)
 
 
