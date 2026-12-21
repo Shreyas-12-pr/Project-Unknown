@@ -1,5 +1,7 @@
 # Pilot and launch kit • drafts, unsent
 
+See the [private launch decision and runbook](docs/product/RELEASE-REVIEW.md) for the current release. Keep this kit internal until the relevant approvals are recorded.
+
 ## Buyer and offer
 
 Start with the engineering manager responsible for a single checkout service approaching a monitoring renewal. A pilot is useful when a specific reduction is under consideration and separate incident records already exist.
@@ -30,7 +32,7 @@ Accept the report if every policy has traceable inputs, cost assumptions and fai
 
 ## Scorecard and pricing experiment
 
-Ask five unrelated teams what their most recent proposed cut was, how it was reviewed, the cost of an incorrect decision, who signs off and whether the sample can be prepared. Record responses in pipeline.csv using aliases. Two willing teams and one paid pilot are proposed learning milestones. A signed offer alone is not revenue received.
+Ask five unrelated teams what their most recent proposed cut was, how it was reviewed, the cost of an incorrect decision, who signs off and whether the sample can be prepared. Use a private copy of pipeline.csv outside Git and record responses with aliases. Two willing teams and one paid pilot are proposed learning milestones. A signed offer alone is not revenue received.
 
 The fictional example uses 100 units, ₹10,000 monthly fixed cost, ₹1,000 per unit and a ₹90,000 invoice floor. At 73 and 80 units the same invoice results. Avoid discarding further diagnostic information once the bill stops falling. A ₹30,000 fee less ₹18,000 labour, ₹4,000 support and ₹3,000 sales effort leaves ₹5,000 contribution before overhead, tax and product development. Break-even fee is ₹25,000 at those assumptions. No earnings have been realized.
 

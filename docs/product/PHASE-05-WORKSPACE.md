@@ -94,7 +94,7 @@ History uses separate sample and local ledgers. Compare two runs to see their di
 
 Stored summaries can reopen without files. For local conflict details select **Reconnect files** and supply the original bytes. Any byte change, including whitespace, changes a fingerprint. Reconnecting never replaces the old result. A changed engine build also blocks detailed replay. Use the original trusted build or create a new assessment.
 
-Decisions are append-only revisions. The preview supports **Retain baseline** and **Needs evidence**. Independent diagnostic approval, financial sign-off and a favorable disposition are outside this preview. The original [billing experiment](../../evaluate.py) remains separate.
+Decisions are append-only revisions. Phase 05 supports **Retain baseline** and **Needs evidence**. The [private release candidate](RELEASE-REVIEW.md) adds a separate exercise and a conditional **Investigate further** decision. The original [billing experiment](../../evaluate.py) remains separate.
 
 In **Manage access** confirm the displayed eight-character scope reference. **Withdraw only** blocks future use. **Remove assessment** also deletes that scope's receipts, context and review rows. Expired or withdrawn IDs stay available for removal in History. If cleanup fails, retry for that same reference. This is logical SQLite deletion. External copies, downloads, original inputs, backups, browser state and disk remnants require separate handling. A draft interrupted by closing a tab has no saved result and is listed for cleanup after expiry.
 
