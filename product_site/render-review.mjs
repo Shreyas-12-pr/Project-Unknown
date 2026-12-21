@@ -1,4 +1,4 @@
-// Local-only comparison fixture. The deployed site uses Vinext, not this harness.
+// Shared static React render. Only an explicit release build may use hosted settings.
 import {build} from "esbuild";
 import {readFileSync,writeFileSync,mkdirSync,cpSync,existsSync} from "node:fs";
 import {gzipSync} from "node:zlib";
@@ -6,8 +6,10 @@ import {pathToFileURL} from "node:url";
 import {resolve} from "node:path";
 import assert from "node:assert/strict";
 
-const origin = process.argv.includes("--public-test") ? "https://signaltrial.example" : "";
-const dir = origin ? "audit-public" : "audit-private";
+const release=process.argv.includes("--release");
+const origin = release ? (process.env.SIGNALTRIAL_PUBLIC_ORIGIN || "").trim().replace(/\/$/,"")
+  : process.argv.includes("--public-test") ? "https://signaltrial.example" : "";
+const dir = release ? ".release" : origin ? "audit-public" : "audit-private";
 mkdirSync(dir,{recursive:true});
 cpSync("public",dir,{recursive:true});
 const config = {
@@ -25,10 +27,17 @@ await build({...config,entryPoints:["app/globals.css"],outfile:dir+"/site.css"})
 const canonical=metadata.alternates?.canonical;
 const esc=s=>String(s).replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;");
 const meta=metadata.robots?.index===false ? '<meta name="robots" content="noindex,nofollow">' : '';
+const social=metadata.openGraph ? Object.entries({type:"website",site_name:"SignalTrial",title:metadata.title,
+  description:metadata.description,...(canonical?{url:canonical}:{})}).map(([key,val])=>'<meta property="og:'+key+'" content="'+esc(val)+'">').join("")+
+  '<meta name="twitter:card" content="summary"><meta name="twitter:title" content="'+esc(metadata.title)+'"><meta name="twitter:description" content="'+esc(metadata.description)+'">' : "";
 const file='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
-  '<title>'+esc(metadata.title)+'</title><meta name="description" content="'+esc(metadata.description)+'">'+meta+
+  '<title>'+esc(metadata.title)+'</title><meta name="description" content="'+esc(metadata.description)+'">'+meta+social+
   (canonical?'<link rel="canonical" href="'+esc(canonical)+'">':'')+
   '<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/site.css"><script defer src="/app.js"></script></head><body><div id="app">'+html+'</div></body></html>';
+if(release){
+  assert.ok(!html.includes("@example.invalid") && html.includes("mailto:"),"Set the approved hosted recipient first");
+  assert.ok(!origin.includes(".example"),"Never publish the reserved review origin");
+}
 writeFileSync(dir+"/index.html",file);
 if(existsSync("app/robots.txt/route.ts")){
   assert.equal(canonical,origin ? origin+"/" : undefined);

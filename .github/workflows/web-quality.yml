@@ -28,6 +28,11 @@ jobs:
         run: |
           python3 ../demo_reference.py | node check-demo.mjs
           npm run check
+      - name: Exercise deployed route contract and capture synthetic walkthrough
+        run: |
+          node prepare-edge.mjs --public-test && node test-edge.mjs
+          node prepare-edge.mjs && node test-edge.mjs
+          CHROME_PATH="$(command -v google-chrome)" node test-launch.mjs
       - name: Render the original release with the same harness
         run: |
           mkdir baseline
@@ -39,3 +44,12 @@ jobs:
       - name: Test local application screens and research review
         if: success() || failure()
         run: CHROME_PATH="$(command -v google-chrome)" node audit-workspace.mjs
+
+      - name: Retain synthetic release evidence
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: signaltrial-demo
+          path: product_site/evidence/*.png
+          if-no-files-found: error
+          retention-days: 7

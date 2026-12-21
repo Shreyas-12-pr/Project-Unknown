@@ -3,9 +3,12 @@ const $ = id => document.getElementById(id);
 const main = $("main"), dialog = $("dialog");
 const h = x => String(x ?? "").replace(/[&<>"']/g, c =>
   ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c]));
-const token = location.hash.slice(1) || sessionStorage.getItem("launch") || "";
-sessionStorage.setItem("launch", token);
+let token=location.hash.slice(1);
 history.replaceState(null, "", "/");
+try {
+  if(token)sessionStorage.setItem("launch",token);
+  else token=sessionStorage.getItem("launch")||"";
+} catch { /* Storage may be disabled. The initial private link still works. */ }
 const windows = ["Training", "Holdout", "Challenge"];
 const when = s => new Date(s).toLocaleString(undefined,{dateStyle:"medium", timeStyle:"short"});
 const num = x => BigInt(x).toLocaleString();

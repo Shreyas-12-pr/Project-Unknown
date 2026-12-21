@@ -1,6 +1,6 @@
 // Exercise the actual local application with an empty temporary ledger and synthetic records.
 import {spawn} from "node:child_process";
-import {mkdtempSync,rmSync,readFileSync} from "node:fs";
+import {mkdtempSync,rmSync,readFileSync,mkdirSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {createRequire} from "node:module";
 import {join,resolve} from "node:path";
@@ -27,8 +27,14 @@ try{
   const page=await browser.newPage();
   await page.evaluateOnNewDocument(readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"),"utf8"));
   page.setDefaultTimeout(10000);
+  mkdirSync("evidence",{recursive:true});
+  async function capture(name){
+    await page.setViewport({width:1280,height:900});
+    await page.screenshot({path:"evidence/"+name+".png",fullPage:true});
+  }
   async function scan(name,selector){
     await page.waitForSelector(selector);
+    if(!["form-errors","research-review"].includes(name))await capture(name);
     const results=await page.evaluate(async()=>{
       const tags=["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa","best-practice"];
       const {violations,incomplete}=await window.axe.run(document,{runOnly:{type:"tag",values:tags}});
@@ -54,7 +60,26 @@ try{
   await scan("results","[data-id=repair]");
   await page.click("[data-id=repair]");
   await scan("conflicts","#detailHeading");
+  await page.click("#pairs [data-index='2']");
+  await page.waitForFunction(()=>document.querySelector("#detail").innerText.includes("Lost source · gateway"));
+  await capture("conflicts");
   await page.click("[data-do=results]");
+  await page.click("[data-do=exercise]");
+  for(let arm=0;arm<2;arm++){
+    await page.waitForSelector("[data-do=startRound]");
+    await page.click("[data-do=startRound]");
+    for(let i=0;i<4;i++){
+      await page.waitForSelector("#diagnose");
+      if(!arm&&!i)await capture("exercise");
+      await page.select("#diagnose select","-1");
+      await page.click("#diagnose .primary");
+    }
+  }
+  await page.click("#attested");
+  await page.click("#score .primary");
+  await page.waitForSelector("[aria-label='Diagnosis outcomes']");
+  assert.match(await page.$eval("main",n=>n.innerText),/Hold/);
+  await capture("score");
   await page.click("[data-do=export]");
   await scan("export","dialog[open]");
   await page.keyboard.press("Escape");
@@ -62,6 +87,11 @@ try{
   assert.equal(await page.evaluate(()=>document.activeElement.dataset.do),"export");
   await page.click("[data-do=billing]");
   await scan("billing","#billForm");
+  await page.click("#mapped");
+  await page.click("#billForm .primary");
+  await page.waitForSelector("#latestBill");
+  assert.match(await page.$eval("#latestBill",n=>n.innerText),/1,90,000/);
+  await capture("invoice");
   await page.click("#history");
   await scan("history","[data-do=open]");
   await page.click("#commercial");

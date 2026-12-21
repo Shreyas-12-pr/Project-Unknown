@@ -1,6 +1,6 @@
 # Project UNKNOWN · SignalTrial
 
-**SignalTrial 0.3.0-rc1 · Private review** · [Quick start](START-HERE.md) · [Launch and support](docs/product/RELEASE-REVIEW.md) · [Website sources](product_site) · [Accessibility, search and performance review](docs/product/WEB-QUALITY.md)
+**SignalTrial 0.3.0-rc2 · Private review** · [Quick start](START-HERE.md) · [Launch and support](docs/product/RELEASE-REVIEW.md) · [Website sources](product_site) · [Accessibility, search and performance review](docs/product/WEB-QUALITY.md)
 
 SignalTrial helps engineering teams test a proposed monitoring cut before a renewal. Replay past incidents, see which failures could look identical during a collector outage and check the economics under the actual billing model. Project UNKNOWN also contains the separate ShadowSearch geometry experiment.
 

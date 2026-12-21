@@ -10,14 +10,14 @@ from tempfile import TemporaryDirectory
 from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.3.0-rc1"
+VERSION = "0.3.0-rc2"
 NAME = "SignalTrial-" + VERSION
 FILES = """
 START-HERE.md Open-SignalTrial.cmd sample.json challenge.json lab.py trial.py report.py
 signaltrial/__init__.py signaltrial/__main__.py signaltrial/contracts.py signaltrial/engine.py
 signaltrial/adapters.py signaltrial/commercial.py signaltrial/optimizer.py signaltrial/workspace.py
 workspace_ui/__init__.py workspace_ui/__main__.py workspace_ui/analysis.py workspace_ui/pilots.py
-workspace_ui/reports.py workspace_ui/server.py workspace_ui/service.py workspace_ui/validation.py
+workspace_ui/maintenance.py workspace_ui/reports.py workspace_ui/server.py workspace_ui/service.py workspace_ui/validation.py
 workspace_ui/static/index.html workspace_ui/static/ui.css workspace_ui/static/ui.js
 workspace_ui/static/validation.js workspace_ui/static/commercial.js
 examples/telemetry/incidents.csv examples/telemetry/incidents.jsonl examples/telemetry/mapping.json
