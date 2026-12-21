@@ -11,9 +11,20 @@ const when = s => new Date(s).toLocaleString(undefined,{dateStyle:"medium", time
 const num = x => BigInt(x).toLocaleString();
 const sum = xs => xs.reduce((total, x) => total + BigInt(x.weight), 0n);
 const sample = ["queue_depth","db_wait","checkout_probe","trace_detail"];
+let sessionTest=null;
 let directory, meta, files, map, record, proposal, focused, examples, expiry, busy=false;
 let historyMode="demo", rows=[], formValues={}, ordering="status", previous="";
 const errors = {
+  review_file:"Use a fresh JSON array of independently labeled cases outside all three replay windows.",
+  same_reviewer:"The independent reviewer and proposal operator must use different aliases.",
+  used_cases:"These exercise cases were used before. Obtain a new independent set.",
+  investigation:"Check the replay, independent exercise, dependencies and latest proposal billing.",
+  no_protocol:"Declare a manual policy and thresholds with challenge cases before running.",
+  thresholds:"Choose a whole percentage between 1 and 100 for each threshold.",
+  already_scored:"One exercise is already recorded. Reopen this assessment in History.",
+  reading_too_long:"Use a new assessment with shorter readings for a supervised exercise.",
+  answers:"A response or elapsed time is invalid. Cancel and start the exercise again.",
+  exercise_attest:"Both rounds must be supervised and belong to this run.",
   source_format:"Choose the matching source format. Supply the export and its mapping together.",
   unknown_profile:"Select Standard or Indexed search.",
   weight_limit:"Use a whole number of weight units, zero or more.",
@@ -43,7 +54,7 @@ const errors = {
   request_conflict:"This assessment already has a saved result. Reopen History or start a new assessment.",
   cancelled:"Comparison cancelled. No new result was saved.", busy:"A comparison is already running.",
   verification_failed:"The verification checks disagree. Stop and review the inputs. No new report was issued.",
-  confirmation:"Type the exact eight-character reference shown.", revision:"The billing or review changed. Reopen the run before continuing.",
+  confirmation:"Type the exact eight-character reference shown.", revision:"The assessment changed. Reopen the run before continuing.",
   storage_error:"Storage is unavailable. Check the local directory, then reopen History before retrying.",
   receipt_corrupt:"History could not be verified. Stop and check the private ledger.",
   invalid_selection:"Select valid signals once each.", empty_or_missing_lock:"Keep at least one signal and every required field."
@@ -52,7 +63,7 @@ async function api(action, fields={}) {
   let response;
   try {
     response = await fetch("/api", {method:"POST", headers:{"Content-Type":"application/json","X-SignalTrial":token},
-      body:JSON.stringify({action,...fields}), cache:"no-store"});
+      body:JSON.stringify({action,validation_revision:record?.validation?1:0,...fields}), cache:"no-store"});
   } catch {throw Error("The local workspace is unavailable. Check the terminal and reopen History.");}
   if (!response.ok) {
     const {error,location} = await response.json();
@@ -65,7 +76,7 @@ const ref = () => ({mode:meta.mode, scope:meta.scope});
 const btn = (id, text, style="soft", more="") => `<button type="button" data-do="${id}" class="${style}" ${more}>${text}</button>`;
 const input = (name,label,value="",attrs="") => `<label>${label}<input name="${name}" required maxlength="160" value="${h(value)}" ${attrs}></label>`;
 const check = (id, text, attrs="") => `<label class="check"><input type="checkbox" id="${id}" ${attrs}> <span>${text}</span></label>`;
-const badge = s => `<span class="badge ${s==="Blocked"?"bad":s==="Incomplete"?"warn":""}">${h(s)}</span>`;
+const badge = s => `<span class="badge ${s==="Blocked"?"bad":["Incomplete","Hold"].includes(s)?"warn":""}">${h(s)}</span>`;
 const table = (name, headers, content) => `<div class="scroll" tabindex="0" role="region" aria-label="${h(name)}"><table><thead><tr>${headers.map(s=>`<th scope="col">${s}</th>`).join("")}</tr></thead><tbody>${content}</tbody></table></div>`;
 function announce(message) { $("live").textContent=message; }
 function alertUser(message) {
@@ -87,6 +98,7 @@ function paint(title, html, hist=false, commerce=false) {
   window.scrollTo(0,0);
 }
 function reset() {
+  sessionTest=null;
   clearTimeout(expiry);
   meta=files=map=record=proposal=focused=examples=null;
   formValues={}; rows=[]; previous="";
@@ -167,18 +179,22 @@ function pickers(source){
  "holdout":[]}</pre><p>Supply the challenge as an array of later rows.</p></details>`:
   `<div class="tip"><b>Read-only import</b><br>Use one prepared incident per ${csv?"CSV row":"log record"}. Include the split in the export. Declare columns, types, collector groups, weights and any thresholds in a version 1 mapping. See examples/telemetry in the checkout. Never include raw logs or secrets.</div>`}`;
 }
+async function readCaseFile(file){
+  if(!file)throw Error(errors.review_file);
+  if(file.size>2000000)throw Error(errors.too_large);
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result.split(",")[1]);
+    reader.onerror=()=>reject(Error(errors.invalid_file));
+    reader.readAsDataURL(file);
+  });
+}
 async function getFiles(){
   const obj={source:$("format").value,profile:$("profile").value};
   for(const role of ["dataset","challenge"]){
     const file=$(role).files[0]; if(!file)continue;
-    if(file.size>2000000)throw Error(role+" · "+errors.too_large);
     const key=role==="challenge"&&obj.source!=="native"?"mapping":role;
-    obj[key]=await new Promise((resolve,reject)=>{
-      const reader=new FileReader();
-      reader.onload=()=>resolve(reader.result.split(",")[1]);
-      reader.onerror=()=>reject(Error(errors.invalid_file));
-      reader.readAsDataURL(file);
-    });
+    obj[key]=await readCaseFile(file);
   }
   return obj;
 }
@@ -224,6 +240,7 @@ function policy(){
   <label>Maximum weight · optional<input id="limit" inputmode="numeric" pattern="[0-9]+" maxlength="128" placeholder="No ceiling" value="${h(formValues.limit)}"></label>
   <small>Compare each policy with this ceiling. A lower weight never clears a failed replay.</small>
   ${check("explore","Explore without a manual proposal",formValues.explore?"checked":"")}
+  ${protocolForm()}
   <details><summary>How fitting works</summary><p>The refits target zero, one or two lost sources. Every audit checks no loss and one lost source. Weights are separate from pricing.</p></details>
   <button class="primary" id="run">Run comparison →</button>${btn("mapping","Back to mapping","link")}</aside></div></form>`);
   updatePolicy();
@@ -243,6 +260,7 @@ function updatePolicy() {
   });
   const origin=$("policy").elements.origin;
   if(origin){origin.disabled=explore;formValues.origin=origin.value;}
+  updateProtocol(explore);
   formValues.explore=explore;
   formValues.limit=$("limit").value;
   const cap=/^[0-9]+$/.test(formValues.limit)?BigInt(formValues.limit):null;
@@ -255,6 +273,10 @@ function updatePolicy() {
 }
 async function run() {
   updatePolicy();
+  if(meta.mode==="local"){
+    delete files.review_set;
+    if(formValues.protocol)files.review_set=await readCaseFile($("reviewSet").files[0]);
+  }
   const reasons=Object.fromEntries(proposal.flatMap((p,i)=>p.lock?[[map.fields[i].name,p.reason]]:[]));
   const manual=formValues.explore?null:map.fields.filter((f,i)=>proposal[i].keep).map(f=>f.name);
   const body={...ref(),...files,...formValues,confirmed:true,inputs:map.inputs,manual,reasons};
@@ -303,6 +325,7 @@ function results() {
   <p class="hint">Feasible refits for 0 / 1 / 2 lost sources · ${a.coverage.join(" / ")}. ${missing?"No feasible set for targets "+missing+".":""} Required · ${r.required.map(i=>h(map?.fields[i-1].name||"#"+i)).join(", ")||"None"}.</p>
   <div class="actions">${firstConflict&&attached?btn("inspect","Trace a conflict →","soft",`data-id="${firstConflict.id}"`):""}
   ${btn("billing","Check billing")}${btn("review","Review decision")}${btn("export","Export report ↓","primary")}</div></section>
+  ${validationPanel(attached)}
   <section class="panel"><div class="title-row"><h2>Assessment record</h2>${badge(record.decision||"Review pending")}</div>
   <p>Billing · ${record.billing.length?"Revision "+record.billing.length+" · "+h(record.billing.at(-1).state):"Unmodeled"} ${record.billing.length&&!record.decision?"· Review the latest assumptions.":""}</p>
   <details><summary>Scope, provenance and previous decisions</summary>
@@ -351,9 +374,9 @@ function showPair(i){
 }
 
 function review(){
-  modal("Record a decision",`<form id="review" class="form"><p>Owner · ${h(meta.context.owner)}. This preview cannot verify independent diagnoses, dependencies or billing. Further investigation requires separate review.</p>
+  modal("Record a decision",`<form id="review" class="form"><p>Owner · ${h(meta.context.owner)}. ${record.can_investigate?"The recorded evidence permits further investigation only. Identity and inputs are operator-attested.":"Further investigation needs independent evidence, a passing exercise, resolved dependencies and positive confirmed proposal economics."}</p>
   <p>Applies to billing revision ${record.billing.length||"none"}. Model outputs cannot establish realized savings.</p>
-  <label>Disposition<select name="decision"><option>Needs evidence</option><option>Retain baseline</option></select></label>
+  <label>Disposition<select name="decision"><option>Needs evidence</option><option>Retain baseline</option>${record.can_investigate?"<option>Investigate further</option>":""}</select></label>
   <label>Reason or next evidence needed<input name="reason" maxlength="400" required></label>
   <p>Saved as a new revision. This never changes production.</p>
   <div class="actions">${btn("close","Cancel")}<button class="primary">Save decision</button></div></form>`);
@@ -362,6 +385,7 @@ function exportModal(){
   modal("Export report",`<form id="export" class="form">
   <p>${h(meta.context.service)} · ${meta.mode==="demo"?"Synthetic example":"Local records"} · Run ${record.receipt.run.slice(0,8)}</p>
   <div class="tip"><b>Summary</b><br>All policy weights, field numbers, evidence status, pair counts, latest disposition and input fingerprints. No readings, incident aliases or private notes.</div>
+  ${record.validation?check("shareScores","I approve sharing aggregate exercise results, thresholds, timings and dependency checks with this audience."):""}
   ${record.billing.length?check("shareTerms","I approve sharing the latest billing scenario with this audience, including amounts and contract rates where modeled. Private references and earlier scenarios stay local."):""}
   ${map?check("detailExport","Include incident aliases and outage examples in a detailed report."):"<p>Reconnect the original files to allow detailed export.</p>"}
   <div id="permission" hidden>${check("approved","I confirm that the permitted audience may see these incident aliases. Only share with "+h(meta.context.audience)+".")}</div>
@@ -399,7 +423,7 @@ function compare(){
 let target;
 function manage(scope,cleanup=false){
   target={scope,mode:meta?.mode||historyMode};
-  modal("Manage local access",`<form id="manage" class="form"><p>Assessment <b>${scope.slice(0,8)}</b>. ${cleanup?"Access has ended.":"Withdrawing blocks future access."} Removal deletes only this scope, its saved result, billing and review revisions.</p>
+  modal("Manage local access",`<form id="manage" class="form"><p>Assessment <b>${scope.slice(0,8)}</b>. ${cleanup?"Access has ended.":"Withdrawing blocks future access."} Removal deletes only this scope, its saved result, exercise, billing and review revisions.</p>
   <div class="tip warn">Original files, downloaded reports and backups are separate. Removal cannot be undone.</div>
   ${input("confirm","Type "+scope.slice(0,8)+" to confirm","","autocomplete='off'")}
   <div class="actions">${btn("close","Cancel")}${cleanup?"":'<button name="action" value="withdraw" class="soft">Withdraw only</button>'}<button name="action" value="remove" class="danger">Remove assessment</button></div></form>`);
@@ -457,6 +481,9 @@ async function click(b) {
       previous=id;conflicts();break;
     }
     case "pair": showPair(+b.dataset.index);break;
+    case "exercise": await beginExercise();break;
+    case "startRound": showCase();break;
+    case "quitExercise": sessionTest=null;results();break;
     case "results": results();break;
     case "review": review();break;
     case "export": exportModal();break;
@@ -486,13 +513,16 @@ async function submit(form, button){
     }
     case "mapping":formValues={...formValues,...data};policy();break;
     case "policy":await run();break;
+    case "diagnose": answerCase(data.choice);break;
+    case "score": await submitExercise();break;
     case "review":
       record=await api("review",{...ref(),...data,revision:record.reviews.length,billing_revision:record.billing.length});
       dialog.close();results();announce("Decision saved");break;
     case "export":{
       const detail=!!$("detailExport")?.checked;
       const share=!!$("shareTerms")?.checked;
-      const blob=await api("export",{...ref(),include_billing:share,finance_approved:share,...(detail?files:{}),detail,authorized:$("approved").checked,revision:record.reviews.length,billing_revision:record.billing.length});
+      const scores=!!$("shareScores")?.checked;
+      const blob=await api("export",{...ref(),include_scores:scores,scores_approved:scores,include_billing:share,finance_approved:share,...(detail?files:{}),detail,authorized:$("approved").checked,revision:record.reviews.length,billing_revision:record.billing.length});
       if(!record||Date.now()>=Date.parse(meta.expires))throw Error(errors.access_ended);
       const a=document.createElement("a");
       const url=URL.createObjectURL(blob);
