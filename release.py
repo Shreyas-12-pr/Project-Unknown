@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.3.0-rc2"
+VERSION = "0.3.0-rc3"
 NAME = "SignalTrial-" + VERSION
 FILES = """
 START-HERE.md Open-SignalTrial.cmd sample.json challenge.json lab.py trial.py report.py

@@ -1,0 +1,20 @@
+name: Public availability
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+  push:
+    branches: [main, release/public-verification]
+    paths: ['check_public.py', '.github/workflows/public-health.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest test_public
+      - run: python3 check_public.py

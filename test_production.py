@@ -4,6 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
+import os
 from unittest.mock import Mock, patch
 
 from signaltrial import AssessmentError
@@ -43,6 +44,43 @@ class ReleaseChecks(unittest.TestCase):
         self.assertEqual(self.case.call("open", chosen), original)
         with self.assertRaises(AssessmentError):
             operate("restore", self.backup, self.root)
+
+    def test_snapshot_is_not_a_working_directory(self):
+        operate("backup", self.root, self.backup)
+        with self.assertRaises(AssessmentError):
+            Desk(self.backup)
+        with self.assertRaises(AssessmentError):
+            operate("backup", self.backup, self.copy)
+        self.assertFalse(self.copy.exists())
+        operate("restore", self.backup, self.copy)
+        Desk(self.copy)
+
+    @unittest.skipUnless(os.name == "posix", "POSIX workspace permissions only")
+    def test_shared_root_rejected_before_writing(self):
+        self.copy.mkdir()
+        self.copy.chmod(0o755)
+        with self.assertRaises(AssessmentError):
+            Desk(self.copy)
+        self.assertFalse(list(self.copy.iterdir()))
+
+    def test_check_detects_changed_declaration_and_missing_receipt(self):
+        self.case.call("run", self.case.ready())
+        with self.case.desk.spaces["demo"]._connection() as db:
+            db.execute("UPDATE ui_scopes SET declaration='{}'")
+        with self.assertRaises(AssessmentError):
+            operate("check", self.root)
+        with self.case.desk.spaces["demo"]._connection() as db:
+            db.execute("DELETE FROM receipts")
+        with self.assertRaises(AssessmentError):
+            operate("backup", self.root, self.backup)
+        self.assertFalse(self.backup.exists())
+
+    def test_check_snapshot_verifies_its_manifest(self):
+        operate("backup", self.root, self.backup)
+        self.assertEqual(operate("check", self.backup), operate("check", self.root))
+        (self.backup / "backup.json").write_text("{}", encoding="utf8")
+        with self.assertRaises(AssessmentError):
+            operate("check", self.backup)
 
     def test_incomplete_and_damaged_snapshot(self):
         operate("backup", self.root, self.backup)
@@ -87,6 +125,28 @@ class ReleaseChecks(unittest.TestCase):
             rx.poll.side_effect = [False, False]
             with self.assertRaisesRegex(AssessmentError, "worker_failed"):
                 Job(None, self.case.expires).compute({}, [], None)
+
+    def test_session_and_content_type_must_be_unambiguous(self):
+        with Server(self.root) as server:
+            thread = Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                for duplicate, status in (("Content-Type", 400), ("X-SignalTrial", 403)):
+                    client = HTTPConnection(server.address, timeout=4)
+                    try:
+                        client.putrequest("POST", "/api")
+                        client.putheader("Origin", "http://" + server.address)
+                        client.putheader("X-SignalTrial", server.token)
+                        client.putheader("Content-Type", "application/json")
+                        client.putheader(duplicate, "extra")
+                        client.putheader("Content-Length", "17")
+                        client.endheaders(b'{"action":"info"}')
+                        self.assertEqual(client.getresponse().status, status)
+                    finally:
+                        client.close()
+            finally:
+                server.shutdown()
+                thread.join()
 
     def test_transport_contract(self):
         with Server(self.root) as server:

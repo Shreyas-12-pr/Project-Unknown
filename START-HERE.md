@@ -1,4 +1,4 @@
-# SignalTrial 0.3.0-rc2
+# SignalTrial 0.3.0-rc3
 
 **Private evaluation · Project UNKNOWN · Use synthetic records for this review**
 
@@ -23,7 +23,7 @@ The supervisor should keep the source files and results hidden from both partici
 
 Use **History → Manage** for a saved comparison. Withdrawal blocks future access. Removal deletes its stored assessment, exercise, reviews and billing revisions. Remove a rehearsal separately in Commercial. Delete exported copies and backups independently. Close the tab and press Ctrl+C in the terminal. The default private workspace is the .signaltrial folder inside your home directory. Local storage uses SQLite and relies on the operating system for protection. Use a private, unsynced directory. If you need a separate test workspace, run `python3 -m workspace_ui --directory /path/to/private/folder` with your own unused folder.
 
-For help, use **Product support** on the private SignalTrial site. Include the release number, operating system, Python version, failed step and a synthetic reproduction. Do not send the launch link, customer files, credentials, screenshots of private data or ledgers. For a terminal self-check, run `python3 -m signaltrial` or `py -3 -m signaltrial` on Windows.
+For help, use **Product support** on the public SignalTrial demo. Include the release number, operating system, Python version, failed step and a synthetic reproduction. Do not send the launch link, customer files, credentials, screenshots of private data or ledgers. For a terminal self-check, run `python3 -m signaltrial` or `py -3 -m signaltrial` on Windows.
 
 ## What a result means
 
@@ -43,4 +43,4 @@ Close the app and all its sessions first. With a trusted private workspace on a 
     python3 -m workspace_ui.maintenance restore /private/snapshot /private/recovered
     python3 -m workspace_ui.maintenance check /private/recovered
 
-The tool checks all three SQLite ledgers, foreign keys and receipt checksums. Backup creates separate copies and a checksum manifest. Restore verifies the snapshot and never replaces an existing workspace. The manifest checks accidental damage only. Protect snapshots like the original data. Before opening a restored copy, check all subsequent withdrawals, deletions and deadlines with the data owner. Never revive withdrawn records. Run the app with --directory pointing to the recovered copy only after reconciliation. Original input files and exported downloads have separate custody and retention requirements.
+The tool checks all three SQLite ledgers, foreign keys, receipt checksums and the saved assessment declarations. Run check on the snapshot as well to verify its manifest. A snapshot cannot be used as a working folder. On POSIX systems use a workspace folder accessible only by its owner. Backup creates separate copies and a checksum manifest. Restore verifies the snapshot and never replaces an existing workspace. The manifest checks accidental damage only. Protect snapshots like the original data. Before opening a restored copy, check all subsequent withdrawals, deletions and deadlines with the data owner. Never revive withdrawn records. Run the app with --directory pointing to the recovered copy only after reconciliation. Original input files and exported downloads have separate custody and retention requirements.

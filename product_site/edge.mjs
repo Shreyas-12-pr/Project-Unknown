@@ -12,7 +12,8 @@ export function createWorker(files){
   const page=files["/"];
   const ready=Boolean(page?.includes("id=\"demo\"") && page.includes('id="pilot"') &&
     page.includes("mailto:") && files["/app.js"] && files["/site.css"] &&
-    files["/trace-online.svg"] && files["/trace-offline.svg"] && files["/robots.txt"]);
+    files["/trace-online.svg"] && files["/trace-offline.svg"] && files["/robots.txt"] && files["/favicon.svg"] &&
+    (page.includes("noindex") || files["/sitemap.xml"]));
   const privatePage=page?.includes("noindex");
   return {
     fetch(request){
@@ -32,6 +33,7 @@ export function createWorker(files){
         return reply(503,"Temporarily unavailable");
       }
       if(path==="/healthz")return reply(200,'{"status":"ok"}',"json");
+      if(path==="/favicon.ico")return reply(200,files["/favicon.svg"],"svg");
       if(!Object.hasOwn(files,path))return reply(404,"Page unavailable");
       // Revalidate named assets on the next session, never serve a stale HTML shell.
       if(path==="/")console.info("signaltrial.page_served");
