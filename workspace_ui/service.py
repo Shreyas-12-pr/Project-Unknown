@@ -13,6 +13,7 @@ from signaltrial.workspace import _code, _hash, _json, _utc
 from . import pilots, validation
 from .analysis import examples, preview, require, snapshot
 from .reports import package
+from .maintenance import is_snapshot, private
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS ui_scopes(
@@ -112,7 +113,12 @@ class Job:
 class Desk:
     def __init__(self, root):
         self.root = Path(root).absolute()
+        require(not self.root.as_posix().startswith("//"), "invalid_workspace")
         self.root.mkdir(mode=0o700, exist_ok=True)
+        # Fail before touching ledgers or creating child directories. A snapshot
+        # must be restored into a new directory before starting the desktop app.
+        private(self.root, True)
+        require(not is_snapshot(self.root), "restore_first")
         self.spaces = {mode: Workspace(self.root / mode) for mode in ("demo", "local")}
         self.commercial = Workspace(self.root / "commercial")
         pilots.setup(self.commercial)

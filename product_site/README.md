@@ -1,6 +1,6 @@
 # SignalTrial website
 
-The product page, interactive replay and draft composer are private for owner review. The [before-and-after report](../docs/product/WEB-QUALITY.md) includes measurements, the manual accessibility checklist and the separate launch procedure. A merge here does not deploy the website or change its audience.
+The public [SignalTrial demo](https://signaltrial.bonnyflounder128.chatgpt.site/) offers synthetic replay and an email draft. The review build here keeps a reserved contact and stays private. See the [launch runbook](../docs/product/PUBLIC-LAUNCH.md). The [before-and-after report](../docs/product/WEB-QUALITY.md) includes measurements, the manual accessibility checklist and the separate launch procedure. A merge here does not deploy the website or change its audience.
 
 ## Run the review checks
 

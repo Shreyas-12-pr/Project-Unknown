@@ -56,11 +56,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if (not self.valid_host() or self.path != "/api" or
                 self.headers.get_all("Origin") != ["http://" + self.server.address] or
+                len(self.headers.get_all("X-SignalTrial", [])) != 1 or
                 not secrets.compare_digest(self.headers.get("X-SignalTrial", "").encode(),
                                            self.server.token.encode())):
             return self.reply(403, {"error": "session"})
-        if (self.headers.get_content_type() != "application/json"
-                or self.headers.get("Transfer-Encoding")
+        if (len(self.headers.get_all("Content-Type", [])) != 1
+                or self.headers.get_content_type() != "application/json"
+                or self.headers.get_all("Transfer-Encoding")
                 or len(self.headers.get_all("Content-Length", [])) != 1):
             return self.reply(400, {"error": "bad_request"})
         try:

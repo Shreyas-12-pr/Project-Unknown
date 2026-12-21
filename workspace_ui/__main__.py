@@ -24,7 +24,9 @@ def main():
             server.serve_forever()
     except KeyboardInterrupt:
         pass
-    except (OSError, AssessmentError):
+    except (OSError, AssessmentError) as exc:
+        if isinstance(exc, AssessmentError) and exc.code == "restore_first":
+            raise SystemExit("Backup detected. Restore to a new folder with workspace_ui.maintenance first.") from None
         raise SystemExit("Cannot start. Check the private workspace and local port access.") from None
 
 

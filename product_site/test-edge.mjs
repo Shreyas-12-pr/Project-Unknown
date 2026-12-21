@@ -18,6 +18,15 @@ for(const path of Object.keys(files)){
 const isPrivate=files["/"].includes("noindex");
 assert.equal(home.headers.has("x-robots-tag"),isPrivate);
 assert.equal((await get("/sitemap.xml")).status,isPrivate?404:200);
+const legacy=await get("/favicon.ico");
+assert.equal(legacy.status,200);
+assert.match(legacy.headers.get("Content-Type"),/^image\/svg\+xml/);
+assert.equal(await legacy.text(),files["/favicon.svg"]);
+for(const key of ["/favicon.svg",...(isPrivate?[]:["/sitemap.xml"])]){
+  const partial={...files};
+  delete partial[key];
+  assert.equal(createWorker(partial).fetch(new Request("https://localhost/healthz")).status,503);
+}
 assert.equal((await get("/not-found")).status,404);
 assert.equal((await get("/","POST")).status,405);
 assert.equal(await (await get("/","HEAD")).text(),"");

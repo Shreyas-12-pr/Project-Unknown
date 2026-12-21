@@ -11,8 +11,8 @@ import stat
 from uuid import UUID
 
 from signaltrial import AssessmentError
-from signaltrial.contracts import API_VERSION
-from signaltrial.workspace import _decode, _FILENAME
+from signaltrial.contracts import API_VERSION, _unique
+from signaltrial.workspace import _decode, _FILENAME, _hash
 
 SPACES = ("demo", "local", "commercial")
 MANIFEST = "backup.json"
@@ -39,6 +39,11 @@ def digest(path):
     return result.hexdigest()
 
 
+def is_snapshot(root):
+    marker = root / MANIFEST
+    return marker.exists() or marker.is_symlink()
+
+
 def verify(db, mode):
     db.execute("PRAGMA trusted_schema=OFF")
     check(db.execute("PRAGMA user_version").fetchone() == (API_VERSION,))
@@ -50,10 +55,28 @@ def verify(db, mode):
         "ui_scopes", "ui_billing", "ui_reviews", "ui_validation"}
     check(required | {"scopes", "receipts"} <= tables)
     check(db.execute("SELECT 1 FROM scopes WHERE mode<>? LIMIT 1", (mode,)).fetchone() is None)
+    if mode == "commercial":
+        check(db.execute("SELECT 1 FROM receipts LIMIT 1").fetchone() is None)
+        return 0
+    # A valid SQLite file can still contain an incomplete application record.
+    # Draft scopes have neither a declaration nor a receipt. Saved UI scopes
+    # have exactly one matching receipt, including after withdrawal.
+    rows = db.execute("SELECT u.scope, u.context, u.declaration, r.request, r.payload, r.checksum "
+                      "FROM ui_scopes u LEFT JOIN receipts r ON r.scope=u.scope")
     count = 0
-    for row in db.execute("SELECT scope,request,payload,checksum FROM receipts"):
-        _decode(UUID(row[0]), *row[1:])
+    for scope, context, declaration, request, payload, checksum in rows:
+        info = json.loads(context, object_pairs_hook=_unique)
+        check(isinstance(info, dict))
+        if declaration is None:
+            check(request is None)
+            continue
+        check(request == scope)
+        receipt = _decode(UUID(scope), request, payload, checksum)
+        plan = json.loads(declaration, object_pairs_hook=_unique)
+        check(isinstance(plan, dict) and receipt.get("mode") == mode)
+        check(receipt.get("declaration_hash") == _hash([info, plan]))
         count += 1
+    check(count == db.execute("SELECT count(*) FROM receipts").fetchone()[0])
     return count
 
 
@@ -69,9 +92,13 @@ def operate(action, source, destination=None):
         check(not dest.as_posix().startswith("//") and not dest.is_symlink())
         check(not dest.exists() and source.resolve() not in dest.resolve().parents)
     expected = None
-    if action == "restore":
+    snapshot = is_snapshot(source)
+    check(action != "restore" or snapshot)
+    check(action != "backup" or not snapshot)
+    if snapshot:
         private(source / MANIFEST)
-        expected = json.loads((source / MANIFEST).read_text(encoding="utf-8"))
+        check((source / MANIFEST).stat().st_size <= 4096)
+        expected = json.loads((source / MANIFEST).read_text(encoding="utf-8"), object_pairs_hook=_unique)
         check(isinstance(expected, dict) and set(expected) == set(SPACES))
     opened, counts, hashes = {}, {}, {}
     with ExitStack() as stack:
@@ -122,6 +149,6 @@ if __name__ == "__main__":
         parser.error("Backup and restore require a new destination. Check takes only the source.")
     try:
         operate(args.action, args.source, args.destination)
-    except (AssessmentError, sqlite3.Error, OSError, ValueError, TypeError, AttributeError):
+    except (AssessmentError, sqlite3.Error, OSError, ValueError, TypeError, AttributeError, RecursionError):
         raise SystemExit("Check failed. Close the app and verify paths, permissions and snapshot integrity.") from None
     print(args.action + " succeeded for all three local ledgers.")

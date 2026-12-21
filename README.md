@@ -1,6 +1,6 @@
 # Project UNKNOWN · SignalTrial
 
-**SignalTrial 0.3.0-rc2 · Private review** · [Quick start](START-HERE.md) · [Launch and support](docs/product/RELEASE-REVIEW.md) · [Website sources](product_site) · [Accessibility, search and performance review](docs/product/WEB-QUALITY.md)
+**[Open the public SignalTrial demo](https://signaltrial.bonnyflounder128.chatgpt.site/) · Offline workspace 0.3.0-rc3 · Private evaluation** · [Quick start](START-HERE.md) · [Launch and support](docs/product/RELEASE-REVIEW.md) · [Website sources](product_site) · [Accessibility, search and performance review](docs/product/WEB-QUALITY.md)
 
 SignalTrial helps engineering teams test a proposed monitoring cut before a renewal. Replay past incidents, see which failures could look identical during a collector outage and check the economics under the actual billing model. Project UNKNOWN also contains the separate ShadowSearch geometry experiment.
 
@@ -14,6 +14,10 @@ SignalTrial searches for lower-cost combinations of signals, simulates the loss 
 
 > **Research release 0.2** · Python 3.10+ with SQLite · Standard library only  
 > All included incidents and costs are synthetic. A passing replay is a reason to investigate a policy further. It does not authorize a production change.
+
+## Show the public demo
+
+Open **Try the demo** without signing in. **Additive repair** exposes three conflicts across 63 eligible pairs. Compare **Grid selection** for a retrospective comparison with zero observed conflicts. The website uses synthetic data and opens a draft in the visitor's email client. It cannot accept logs or take payment. Use the [public launch runbook](docs/product/PUBLIC-LAUNCH.md) for verification and recovery.
 
 ## Open the workspace
 

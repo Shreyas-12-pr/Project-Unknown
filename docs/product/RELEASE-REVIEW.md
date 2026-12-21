@@ -1,4 +1,6 @@
-# SignalTrial 0.3.0-rc1 · Private launch review
+# SignalTrial · Release review
+
+**Current split** · See [public demo verification](PUBLIC-LAUNCH.md). The private-site notes below describe the earlier rc1 review. Only the synthetic website is public. The offline package remains for private evaluation.
 
 **21 December 2026 · Project UNKNOWN · Owner review only**
 
@@ -49,7 +51,7 @@ python3 reproduce.py
 python3 verify.py
 node test_exercise_ui.mjs
 python3 release.py
-python3 release.py --verify runs/SignalTrial-0.3.0-rc1.zip
+python3 release.py --verify runs/SignalTrial-0.3.0-rc3.zip
 ```
 
 The [builder](../../release.py) accepts only named runtime files, synthetic examples, pilot drafts and a start guide. It rejects symlinks and compares the complete ZIP against a fresh in-memory build before extracting it. The manifest covers each payload file. The ZIP is reproducible for identical source bytes. Different Git line-ending settings can change the digest. These checks need a trusted checkout. This internal package is unsigned and contains readable Python and JavaScript. Keep it private.
