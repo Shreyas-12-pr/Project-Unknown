@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link href="https://signaltrial-workspace.sagepony4096.chatgpt.site/" rel="canonical">
 <meta property="og:title" content="SignalTrial | Telemetry policy replay">
 <meta property="og:description" content="Explore observability costs and incident diagnosis under collector loss with an interactive checkout replay.">
@@ -10,6 +10,7 @@
 <meta name="description" content="Compare monitoring signals, investigate ambiguous incidents during collector outages and model invoice changes in your browser with SignalTrial.">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#102f29">
 <link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css">
+<link rel="modulepreload" href="/model.js"><link rel="modulepreload" href="/sample.js">
 <script type="module" src="/app.js"></script>
 </head>
 <body>
@@ -36,7 +37,7 @@
 <section id="replay" aria-labelledby="headline">
 <div class="intro"><div><div class="eyebrow"><svg class="ico" aria-hidden="true"><use href="#i-stack"/></svg><span id="dataset">SYNTHETIC SAMPLE</span></div><h1 id="headline" tabindex="-1">Checkout replay</h1><p id="sub">13 incidents · 8 signals · 5 collectors</p></div>
 <div class="actions"><button id="import"><svg class="ico" aria-hidden="true"><use href="#i-load"/></svg>Load CSV</button><button id="export" class="primary"><svg class="ico" aria-hidden="true"><use href="#i-save"/></svg>Export report</button></div></div>
-<div class="policies"><div role="group" aria-label="Policy presets" id="presets"></div><button id="pin" class="flat"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg>Pin comparison</button></div>
+<div class="policies"><div role="group" aria-label="Policy presets" id="presets"><button disabled>Full set</button><button disabled>Initial cut</button><button disabled>Additive repair</button><button disabled>Grid selection</button></div><button id="pin" class="flat"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg>Pin comparison</button></div>
 <div id="pinned" hidden></div>
 <div id="notice" role="status"></div>
 <div class="dashboard">
@@ -49,9 +50,13 @@
 </section>
 <div class="right">
 <section class="panel" id="findings" tabindex="-1" aria-labelledby="policy">
-<div class="bar"><h2 id="policy">Policy results</h2><span id="verdict"></span></div>
-<div class="metrics"><div>Modeled weight<strong id="weight"></strong></div><div>Pairs in conflict<strong id="conflicts"></strong></div><div>Signals kept<strong id="kept"></strong></div></div>
-<div id="windows"></div>
+<div class="bar"><h2 id="policy">Additive repair</h2><span id="verdict">Blocked</span></div>
+<div class="metrics"><div>Modeled weight<strong id="weight">29<small> / 100</small></strong></div><div>Pairs in conflict<strong id="conflicts">3<small> / 63</small></strong></div><div>Signals kept<strong id="kept">4<small> / 8</small></strong></div></div>
+<div id="windows">
+<div class="window"><span>Training</span><div></div><span>0 / 13</span></div>
+<div class="window"><span>Holdout</span><div></div><span>0 / 17</span></div>
+<div class="window"><span>Later challenge</span><div></div><span>3 / 33</span></div>
+</div>
 <p class="legend"><span>Each block is a pair</span><span><i></i>Distinct</span><span><i class="loss"></i>Conflict</span></p>
 <p class="sr" role="status" aria-atomic="true" id="live"></p>
 </section>

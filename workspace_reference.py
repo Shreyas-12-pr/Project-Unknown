@@ -1,22 +1,37 @@
-import json,random
+"""Generate deterministic engine comparisons for the browser workspace tests."""
+import json
 from pathlib import Path
+from random import Random
+
 from demo_reference import reference
 from signaltrial.commercial import billing
-from test_commercial import F4
 from signaltrial.optimizer import fit
-d=json.loads(Path('sample.json').read_text())
-s=d['signals']
-masks=[]
-for m in range(256):
- required=[k for i,k in enumerate(s) if m&(1<<i)]
- winners=fit(s,d['train'],d['holdout'],required)[2]
- msk=next(sum(1<<i for i,k in enumerate(s) if k in names) for title,names,_ in winners if title=='Refit for 1 source losses')
- masks.append(msk)
-random.seed(7)
-trials=[]
-keys='baseline candidate fixed rate minimum setup fee'.split()
-for i in range(512):
- t={k:F4[k] if i==0 else str(random.choice((0,1,9999999,random.randrange(100000)))) for k in keys}
- b=billing(dict(F4,**t))
- trials.append([t,dict(before=int(float(b['before'])),after=int(float(b['after'])),monthly=int(float(b['gross'])),floor=b['floor'],net=int(float(b['net'])),payback=float(b['payback']) if b['payback'] else None)])
-print(json.dumps([list(reference()),masks,trials]))
+from test_commercial import F4
+
+
+def masks(data):
+    signals = data["signals"]
+    for mask in range(1 << len(signals)):
+        required = [key for i, key in enumerate(signals) if mask & (1 << i)]
+        winners = fit(signals, data["train"], data["holdout"], required)[2]
+        names = next(names for title, names, _ in winners if title == "Refit for 1 source losses")
+        yield sum(1 << i for i, key in enumerate(signals) if key in names)
+
+
+def invoices():
+    rng = Random(7)
+    keys = "baseline candidate fixed rate minimum setup fee".split()
+    for index in range(512):
+        terms = {k: F4[k] if not index else str(rng.choice((0, 1, 9999999, rng.randrange(100000))))
+                 for k in keys}
+        result = billing(dict(F4, **terms))
+        view = {k: int(result[k].split('.')[0]) for k in ('before', 'after', 'gross', 'net')}
+        view['monthly'] = view.pop('gross')
+        view['floor'] = result['floor']
+        view['payback'] = float(result['payback']) if result['payback'] else None
+        yield [terms, view]
+
+
+if __name__ == '__main__':
+    data = json.loads(Path(__file__).with_name('sample.json').read_text(encoding='utf8'))
+    print(json.dumps([list(reference()), list(masks(data)), list(invoices())]))

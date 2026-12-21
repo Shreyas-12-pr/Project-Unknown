@@ -7,4 +7,4 @@ let html=readFileSync('web/index.html','utf8');
 writeFileSync('dist/index.html',html);
 writeFileSync('dist/robots.txt','User-agent: *\nAllow: /\n'+'Sitemap: '+base+'sitemap.xml\n');
 writeFileSync('dist/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+base+'</loc></url></urlset>\n');
-writeFileSync('dist/health.json',JSON.stringify({product:'SignalTrial',release:'workspace-2',mode:'browser-only'}));
+writeFileSync('dist/health.json',JSON.stringify({product:'SignalTrial',release:'workspace-3',mode:'browser-only'}));

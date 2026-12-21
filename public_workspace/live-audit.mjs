@@ -31,9 +31,14 @@ try{
     }
   }
   await scan('replay');
+  const queries=[];
+  page.on('request',r=>{if(['fetch','xhr','websocket','eventsource','ping'].includes(r.resourceType()))queries.push(r.resourceType())});
+  await page.click('#presets button:nth-child(2)');await page.click('#fit');
   await page.click('#import');await scan('dialog');await page.keyboard.press('Escape');
   await page.click('nav a[href="#billing"]');await page.waitForSelector('#billing',{visible:true});await scan('billing');
   await page.click('nav a[href="#guide"]');await page.waitForSelector('#guide',{visible:true});await scan('guide');
+  assert.deepEqual(queries,[],'Unexpected network requests during replay and navigation');
+  console.log('PASS No browser fetch, XHR, ping or event source during the tested interactions');
   await page.close();
   console.log('LAYOUT / AXE',JSON.stringify(issues));
   const port=Number(new URL(browser.wsEndpoint()).port);
@@ -43,6 +48,9 @@ try{
     const scores=Object.fromEntries(Object.entries(lhr.categories).map(([k,v])=>[k,Math.round(v.score*100)]));
     const metrics=Object.fromEntries(['largest-contentful-paint','cumulative-layout-shift','total-blocking-time','first-contentful-paint','total-byte-weight'].map(k=>[k,lhr.audits[k]?.numericValue]));
     const attention=Object.values(lhr.audits).filter(v=>v.score!==null&&v.score<1).map(v=>v.id);
+    if(i===1)for(const key of ['errors-in-console','robots-txt','inspector-issues','layout-shifts']){
+      if(attention.includes(key))console.log('REVIEW',key,JSON.stringify(lhr.audits[key].details)?.slice(0,700));
+    }
     console.log('LIGHTHOUSE',i,JSON.stringify({scores,metrics,attention}));
   }
 }finally{await browser.close()}

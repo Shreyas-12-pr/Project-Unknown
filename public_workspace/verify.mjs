@@ -27,3 +27,10 @@ for(const v of ['',' 1','0.3','99999999','-2','1e3'])assert.throws(()=>bill({bas
 const big=parseCSV(['id,diagnosis,window,'+Array.from({length:12},(_,i)=>'a'+i+'@source'+i+'@999999').join(','),...Array.from({length:100},(_,i)=>[i,'d'+i,i<50?'train':i<80?'holdout':'challenge',...Array(12).fill(String(i))].join(','))].join('\n'));
 assert.equal(big.pairs.length,4950);assert.equal(replay(big,1).conflicts.length,4950);assert.equal(replay(big,3).conflicts.length,0);assert.ok(fit(big,0));
 console.log('Policy presets, validation, group loss, report exclusions, challenge exclusion and 100 × 12 input boundaries passed.');
+// Confirm that the static first paint matches the hydrated checkout calculation.
+const html=fs.readFileSync('web/index.html','utf8');
+const initial=replay(d,99);
+for(const [id,v,total] of [['conflicts',initial.conflicts.length,d.pairs.length],['kept',4,d.fields.length],['weight',initial.cost,d.total]]){
+  assert.ok(html.includes('id="'+id+'">'+v+'<small> / '+total+'</small>'));
+}
+for(const [n,f] of initial.scores)assert.ok(html.includes('<span>'+f+' / '+n+'</span>'));

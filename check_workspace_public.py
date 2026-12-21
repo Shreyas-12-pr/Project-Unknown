@@ -22,7 +22,11 @@ def read(path):
 
 
 def assets():
-    require(json.loads(read('health.json'))['mode'] == 'browser-only', "Unexpected service profile")
+    health = json.loads(read('health.json'))
+    require(health['mode'] == 'browser-only' and health['release'] == 'workspace-3', 'Unexpected service profile')
+    for name in ['model.js', 'app.js', 'sample.js', 'style.css']:
+        require(read(name) == (Path('public_workspace/web') / name).read_text(encoding='utf8'),
+                'Source mismatch for ' + name)
     require(URL + 'sitemap.xml' in read('robots.txt'), "Missing crawler reference")
     require('<loc>' + URL + '</loc>' in read('sitemap.xml'), "Unexpected sitemap")
     require('href="' + URL + '" rel="canonical"' in read(''), "Unexpected canonical")
