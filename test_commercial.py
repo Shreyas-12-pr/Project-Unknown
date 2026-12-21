@@ -140,6 +140,20 @@ class Operations(unittest.TestCase):
         with ThreadPoolExecutor(2) as pool:
             self.assertCountEqual(pool.map(attempt, ["review", "billing"]), ["revision", "ok"])
 
+    def test_legacy_decision_survives_additive_upgrade(self):
+        body = self.assessment()
+        with self.desk.spaces["demo"]._connection() as db:
+            db.execute("DROP TABLE ui_billing")
+            previous = dict(revision=1, decision="Retain baseline", owner="Demo team",
+                            reason="Earlier review", created="2026-01-01T00:00:00+00:00")
+            db.execute("INSERT INTO ui_reviews VALUES (?,?,?)",
+                       (body["scope"], 1, json.dumps(previous)))
+        call = Desk(self.root).call
+        self.assertEqual(call("open", body)["decision"], "Retain baseline")
+        revised = call("billing", dict(body, revision=1))
+        self.assertIsNone(revised["decision"])
+        self.assertEqual(revised["reviews"], [previous])
+
     def pilot(self, track="Rehearsal"):
         return self.call("start_pilot", dict(fee="30000", track=track))["pilots"][0]["id"]
 

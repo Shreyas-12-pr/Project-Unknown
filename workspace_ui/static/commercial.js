@@ -53,6 +53,23 @@ function scenario(model) {
     <p>${h(t.mapping)} · ${h(t.provenance)} · Reviewer ${h(t.reviewer)}</p></details>`;
 }
 
+function sensitivity() {
+  if(record.billing.length<2)return "";
+  const policies=record.receipt.analysis.policies;
+  const rows=record.billing.slice().reverse().map(m=>{
+    const t=m.terms, policy=policies.find(p=>p.id===m.policy);
+    return `<tr><th scope="row">#${m.revision} · ${h(policyName(policy))}</th><td>${badge(m.status)}</td>
+      ${t?`<td>${h(t.source)}</td><td>${h(t.baseline)} → ${h(t.candidate)}</td>
+      <td>${rupees(m.after)}${m.floor?" · floor":""}</td><td>${rupees(m.recurring)}</td>
+      <td>${rupees(m.net)} / ${t.months} mo</td>`:`<td colspan="5">Unmodeled · ${h(m.shape)}</td>`}</tr>`;
+  }).join("");
+  return `<section class="panel" id="billHistory"><h2>Compare revisions</h2>
+    <p>All results are modeled. Check that the meter, time period and assumptions match before comparing.</p>
+    ${table("Billing revisions",["Revision","Replay","Inputs","Units","Monthly bill","Monthly net","Period net"],rows)}
+    <details><summary>Earlier assumptions and results</summary>
+    ${record.billing.slice(0,-1).reverse().map(m=>`<section class="panel">${scenario(m)}</section>`).join("")}</details></section>`;
+}
+
 function billPage() {
   const last=record.billing.at(-1), demo=record.mode==="demo";
   const v=last?.terms||(demo?demoTerms:{});
@@ -63,7 +80,7 @@ function billPage() {
     `<div class="actions">${btn("results","← Policy comparison")}${btn("export","Export report")}</div>
     <div class="tip warn">${demo?"Hypothetical sample. ":""}A lower bill cannot resolve a replay failure. ${record.decision?h(record.decision):"Review pending."}</div>
     ${last?`<section class="panel" id="latestBill">${scenario(last)}</section>`:""}
-    ${record.billing.length>1?`<details><summary>Earlier scenarios (${record.billing.length-1})</summary>${record.billing.slice(0,-1).reverse().map(m=>`<section class="panel">${scenario(m)}</section>`).join("")}</details>`:""}
+    ${sensitivity()}
     <form id="billForm" class="panel form">
       <h2>${last?"Revise assumptions":"New scenario"}</h2>
       <p>Full collection · ${num(base.cost)} weight units · ${badge(base.status)}</p>
