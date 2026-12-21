@@ -154,3 +154,13 @@ main{margin:20px 0}
 .row{grid-template-columns:minmax(0,1fr)}
 footer{gap:4px}
 }
+
+.featured{border-top:4px solid var(--leaf);background:var(--pale)}
+#terms{border:0;padding:0;min-width:0}
+#terms legend{font-weight:650;padding:0}
+#forecast .big{font-variant-numeric:tabular-nums}
+#pilotCards progress{display:block;margin:14px 0 18px}
+#pilotCards details,#latestBill details{margin:14px 0}
+#pilotCards article>.actions{margin-top:16px}
+#pilotCards article:focus,#forecast:focus{outline:3px solid var(--leaf);outline-offset:3px}
+@media(max-width:420px){nav button{font-size:.81rem;min-width:0}#terms select{max-width:100%}}

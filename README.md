@@ -21,6 +21,12 @@ Choose **Explore sample → Confirm mapping → Run comparison**. Inspect **Addi
 
 The [Phase 05 guide](docs/product/PHASE-05-WORKSPACE.md) covers JSON imports, required fields, report privacy, storage and removal. This preview uses a private browser session on the same computer. Use synthetic test data until customer security controls have been reviewed.
 
+### Prepare a first pilot
+
+Open **Commercial** to test the proposed ₹30,000 fee against delivery time and overhead. Download the five editable drafts or choose **Start checklist → Rehearsal** to simulate a pilot from qualification to settlement and closure. In a saved comparison, choose **Check billing** to model a monthly invoice and see whether extra cuts still save money. Billing amounts stay out of report exports unless you approve sharing them.
+
+The [operating guide](docs/product/PHASE-07-COMMERCIAL.md) includes a worked rehearsal, [offer](docs/product/pilot/Offer.md), [unsigned pilot agreement](docs/product/pilot/Pilot-Agreement.md) and [payment checklist](docs/product/pilot/Payment-Checklist.md). Pricing is provisional. The workspace does not collect payments or verify customer evidence.
+
 ### Read-only telemetry imports
 
 Choose **Use local records**, then **Incident CSV** or **OpenTelemetry logs · JSONL**. Try the [example CSV](examples/telemetry/incidents.csv) or [OTLP snapshot](examples/telemetry/incidents.jsonl) with the [field mapping](examples/telemetry/mapping.json). Both describe the same ten synthetic incidents. The original JSON workflow remains available.
@@ -113,6 +119,7 @@ Keep customer inputs and reports private. The reports can contain incident IDs. 
 | Tests | [Solver tests](test_trial.py) · [Lab tests](test_lab.py) |
 | Research | [Prior work](RESEARCH.md) · [Geometry search](ShadowSearch.py) · [Geometry results](evidence/shadows.txt) |
 | Pilot planning | [Pilot scope and release criteria](LAUNCH.md) · [Billing model](evaluate.py) |
+| Commercial operations | [First pilot guide](docs/product/PHASE-07-COMMERCIAL.md) · [Pilot kit](docs/product/pilot) · [Economics](signaltrial/commercial.py) · [Checks](test_commercial.py) |
 | Offline reports | [Project review](UNKNOWN-Review.html) · [Replay report](evidence/run-0001.html) |
 
 The separate geometry experiment searches for connected cube assemblies with identical silhouettes and different balance outcomes. Its seven-cube result applies to the specified grid and idealized physical model. Both experiments illustrate the same research question — which distinctions disappear when observations are reduced?
