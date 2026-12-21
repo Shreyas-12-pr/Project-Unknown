@@ -213,7 +213,7 @@ class CustomerWorkspace(unittest.TestCase):
                 finally:
                     client.close()
             try:
-                for path in ("/","/ui.js","/ui.css"):
+                for path in ("/","/ui.js","/ui.css","/commercial.js","/validation.js"):
                     status, page = send("GET", path)
                     self.assertEqual(status, 200)
                     self.assertNotIn(server.token.encode(), page)

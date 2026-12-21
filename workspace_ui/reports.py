@@ -64,6 +64,18 @@ article{break-inside:avoid}strong{color:#146343}li{margin:.4rem 0}</style><main>
              render_model(report.get("billing")),
              "<p>Field numbers refer to the original input order. The failure counts below "
              "use no outage and one missing source, regardless of the fit target.</p>"]
+    if "validation" in report:
+        v = report["validation"]
+        parts.append(f"<h2>Supervised review · {escape(v['status'])}</h2>"
+                     f"<p>{v['count']} cases per reviewer. Correctness minimum {v['plan']['accuracy']}%. "
+                     f"Median time ceiling {v['plan']['time']}% of baseline. "
+                     f"Alert and audit checks confirmed · {v['alerts']}.</p>")
+        for arm in ("baseline", "candidate"):
+            a = v[arm]
+            parts.append(f"<p>{arm.title()} · {a['correct']} correct, {a['unknown']} unsure, "
+                         f"median {a['median_ms']/1000:g} s.</p>")
+        parts.extend(f"<p>{escape(reason)}</p>" for reason in v["reasons"])
+        parts.append("<p>Operator-attested session. No identity verification or production approval.</p>")
     for p in run["analysis"]["policies"]:
         parts.append(f"<article><h2>{escape(p['title'])} · {p['status']}</h2>"
                      f"<p>{p['cost']} units · {escape(p['fit'])} · Fields "
@@ -83,7 +95,7 @@ article{break-inside:avoid}strong{color:#146343}li{margin:.4rem 0}</style><main>
     return ("".join(parts) + "</main></html>").encode("utf-8")
 
 
-def package(record, examples, share=False):
+def package(record, examples, share=False, include_scores=False):
     run = record["receipt"]
     decision = record["decision"] or "Review pending"
     # Keep permission metadata, private notes and even internal scope IDs out of packages.
@@ -92,12 +104,17 @@ def package(record, examples, share=False):
                     package=uuid4().hex, generated=_utc().isoformat(), run=run["run"],
                     revision=len(record["reviews"]), synthetic=record["mode"] == "demo",
                     billing_revision=len(record["billing"]), includes_billing=share,
+                    includes_scores=include_scores,
                     redaction="Summary" if examples is None else "Detailed",
                     limitations="No production change is authorized. Weights are not invoices. "
                     "Pair comparisons share incidents. Readings and private notes are omitted. " +
                     ("Incident aliases are omitted." if examples is None else
                      "Includes up to five alias pairs per window and policy, prioritizing new failures."))
     report = dict(manifest, receipt=public, decision=decision, evidence=record["declaration"]["evidence"])
+    if include_scores:
+        report["validation"] = {k: record["validation"][k] for k in (
+            "plan", "count", "baseline", "candidate", "reasons", "alerts", "status", "created",
+            "independent") if k in record["validation"]}
     if share:
         report["billing"] = public_model(record["billing"][-1])
     if examples is not None:

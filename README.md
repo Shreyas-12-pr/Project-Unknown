@@ -1,6 +1,8 @@
 # Project UNKNOWN · SignalTrial
 
-Project UNKNOWN is a computational research platform for automated experimentation, hypothesis testing, and evidence-driven discovery. It features SignalTrial for resilient telemetry optimization and ShadowSearch for exploring geometric configurations through reproducible simulations and independent verification.
+**SignalTrial 0.3.0-rc1 · Private review** · [Quick start](START-HERE.md) · [Launch and support](docs/product/RELEASE-REVIEW.md) · [Website sources](product_site)
+
+SignalTrial helps engineering teams test a proposed monitoring cut before a renewal. Replay past incidents, see which failures could look identical during a collector outage and check the economics under the actual billing model. Project UNKNOWN also contains the separate ShadowSearch geometry experiment.
 
 [Open the workspace](#open-the-workspace) · [Run the demo](#run-the-demo) · [Inspect the evidence](#what-the-experiment-found) · [Review your own data](#review-your-own-data) · [Operating guide](docs/OPERATIONS.md) · [Prior work](RESEARCH.md)
 
@@ -20,6 +22,10 @@ SignalTrial searches for lower-cost combinations of signals, simulates the loss 
 Choose **Explore sample → Confirm mapping → Run comparison**. Inspect **Additive repair** and choose incidents **10 / 12** to see the clue that disappears during a gateway outage. Export a summary ZIP or reopen the comparison in History.
 
 The [Phase 05 guide](docs/product/PHASE-05-WORKSPACE.md) covers JSON imports, required fields, report privacy, storage and removal. This preview uses a private browser session on the same computer. Use synthetic test data until customer security controls have been reviewed.
+
+### Test the proposal with two responders
+
+Choose **Prepare exercise** in the sample results for a practice comparison of diagnosis accuracy and time. A local exercise uses [separate, independently labeled cases](docs/product/RELEASE-REVIEW.md#fourth-file). The app omits exercise results from exports unless explicitly approved. A positive review can only open further investigation.
 
 ### Prepare a first pilot
 
