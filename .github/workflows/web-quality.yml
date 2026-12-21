@@ -1,7 +1,7 @@
 name: Website review
 on:
   pull_request:
-    paths: ['product_site/**', 'demo_reference.py', '.github/workflows/web-quality.yml']
+    paths: ['product_site/**', 'demo_reference.py', 'workspace_ui/**', 'UNKNOWN-Review.html', '.github/workflows/web-quality.yml']
   push:
     branches: ['quality/accessibility-seo-performance']
 permissions:
@@ -37,3 +37,6 @@ jobs:
           cd baseline && node render-review.mjs
       - name: Check accessibility, layout, keyboard and mobile Lighthouse
         run: CHROME_PATH="$(command -v google-chrome)" npm run audit
+      - name: Test local application screens and research review
+        if: success() || failure()
+        run: CHROME_PATH="$(command -v google-chrome)" node audit-workspace.mjs

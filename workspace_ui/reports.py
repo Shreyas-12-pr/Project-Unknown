@@ -49,14 +49,20 @@ def render(report):
     synthetic = report["synthetic"]
     label = "Synthetic example" if synthetic else "Local assessment"
     parts = ["""<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <title>SignalTrial | Assessment report</title>
 <style>body{max-width:54rem;margin:4% auto;padding:1rem;font:1rem/1.6 system-ui;color:#122925;
 overflow-wrap:anywhere}h2{border-top:1px solid #8aaca1;padding-top:1rem}
-article{break-inside:avoid}strong{color:#146343}li{margin:.4rem 0}</style><main>""",
+nav{display:flex;flex-wrap:wrap;gap:1rem}a{color:#11563c;padding:.4rem 0}
+:focus-visible{outline:3px solid #13674a;outline-offset:3px}
+article{break-inside:avoid}strong{color:#146343}li{margin:.4rem 0}</style><body><main>""",
              f"<strong>SignalTrial · {label} · {report['redaction']}</strong>",
              "<h1>Telemetry assessment</h1>",
+             '<nav aria-label="Report sections"><a href="#policies">Policy results</a>'
+             + ('<a href="#diagnosis">Supervised review</a>' if "validation" in report else "")
+             + '</nav>',
              f"<p>Run {run['run']} · {run['created']} · Engine {run['engine']}</p>",
              f"<p>Input · {escape(report['source'])} · Search · {escape(run.get('profile', 'standard'))}</p>",
              f"<p>Evidence status — {report['evidence']}. Decision — {report['decision']}.</p>",
@@ -66,7 +72,7 @@ article{break-inside:avoid}strong{color:#146343}li{margin:.4rem 0}</style><main>
              "use no outage and one missing source, regardless of the fit target.</p>"]
     if "validation" in report:
         v = report["validation"]
-        parts.append(f"<h2>Supervised review · {escape(v['status'])}</h2>"
+        parts.append(f"<h2 id='diagnosis' tabindex='-1'>Supervised review · {escape(v['status'])}</h2>"
                      f"<p>{v['count']} cases per reviewer. Correctness minimum {v['plan']['accuracy']}%. "
                      f"Median time ceiling {v['plan']['time']}% of baseline. "
                      f"Alert and audit checks confirmed · {v['alerts']}.</p>")
@@ -76,8 +82,9 @@ article{break-inside:avoid}strong{color:#146343}li{margin:.4rem 0}</style><main>
                          f"median {a['median_ms']/1000:g} s.</p>")
         parts.extend(f"<p>{escape(reason)}</p>" for reason in v["reasons"])
         parts.append("<p>Operator-attested session. No identity verification or production approval.</p>")
+    parts.append('<h2 id="policies" tabindex="-1">Policy results</h2>')
     for p in run["analysis"]["policies"]:
-        parts.append(f"<article><h2>{escape(p['title'])} · {p['status']}</h2>"
+        parts.append(f"<article><h3>{escape(p['title'])} · {p['status']}</h3>"
                      f"<p>{p['cost']} units · {escape(p['fit'])} · Fields "
                      f"{', '.join(map(str, p['fields']))}</p><ul>")
         if run.get("max_weight") is not None:
@@ -92,7 +99,7 @@ article{break-inside:avoid}strong{color:#146343}li{margin:.4rem 0}</style><main>
             cause = "Lost " + escape(item["outage"]) if item["outage"] else "Already identical"
             parts.append(f"<p>{item['window']} · {item['kind']} · {pair} · {cause}</p>")
         parts.append("</article>")
-    return ("".join(parts) + "</main></html>").encode("utf-8")
+    return ("".join(parts) + "</main></body></html>").encode("utf-8")
 
 
 def package(record, examples, share=False, include_scores=False):

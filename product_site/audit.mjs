@@ -47,7 +47,7 @@ async function audit(root,label,baseline=false){
         const {violations,incomplete,passes}=await window.axe.run(document,{
           runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa","best-practice"]}});
         return {violations:violations.map(({id,nodes})=>[id,nodes.length,nodes[0].target,nodes[0].failureSummary]),
-          incomplete:incomplete.map(v=>v.id),passedRules:passes.length};
+          incomplete:incomplete.map(v=>[v.id,v.nodes.length,v.nodes.slice(0,5).map(n=>n.target),v.nodes[0]?.failureSummary]),passedRules:passes.length};
       });
       console.log("AXE",label,state,JSON.stringify(results).slice(0,2000));
       if(!baseline&&results.violations.length)failures.push("axe "+state);
@@ -93,14 +93,16 @@ async function audit(root,label,baseline=false){
     }
     await page.close();
     const port=Number(new URL(browser.wsEndpoint()).port);
+    for(let attempt=1;attempt<=3;attempt++){
     const {lhr,report}=await lighthouse(url,{port,logLevel:"error",output:"html",
       onlyCategories:["performance","accessibility","best-practices","seo"]});
     if(lhr.runtimeError)throw Error(lhr.runtimeError.message);
-    writeFileSync(out+"/"+label+".html",report);
+    writeFileSync(out+"/"+label+"-"+attempt+".html",report);
     const metrics=Object.fromEntries(["largest-contentful-paint","cumulative-layout-shift","total-blocking-time","first-contentful-paint","total-byte-weight"].map(k=>[k,lhr.audits[k]?.numericValue]));
     const scores=Object.fromEntries(Object.entries(lhr.categories).map(([k,v])=>[k,Math.round(v.score*100)]));
     const issues=Object.values(lhr.audits).filter(v=>v.score!==null&&v.score<1).map(v=>v.id);
     console.log("LIGHTHOUSE",label,lhr.lighthouseVersion,JSON.stringify({scores,metrics,issues}));
+    }
   } finally {await browser.close();server.close();}
 }
 if(existsSync("baseline/audit-private/index.html"))await audit("baseline/audit-private","before",true);

@@ -79,7 +79,7 @@ function billPage() {
   paint("Billing",heading("Billing and savings","Compare two volumes on one monthly INR contract. Policy weights never fill in billable quantities.")+
     `<div class="actions">${btn("results","← Policy comparison")}${btn("export","Export report")}</div>
     <div class="tip warn">${demo?"Hypothetical sample. ":""}A lower bill cannot resolve a replay failure. ${record.decision?h(record.decision):"Review pending."}</div>
-    ${last?`<section class="panel" id="latestBill">${scenario(last)}</section>`:""}
+    ${last?`<section class="panel" id="latestBill"><h2 class="sr">Latest scenario</h2>${scenario(last)}</section>`:""}
     ${sensitivity()}
     <form id="billForm" class="panel form">
       <h2>${last?"Revise assumptions":"New scenario"}</h2>
@@ -135,7 +135,7 @@ function pilotCard(p, index) {
     e.stage==="settlement"?` · ${h(e.environment)} · Gross ${rupees(e.gross)} less ${rupees(e.charges)} = ${rupees(e.bank)} credited · ${h(e.bank_fingerprint)}`:
     e.stage==="closed"?` · Delivery cost ${rupees(e.delivery_cost)} · Contribution after payment fees ${rupees(e.contribution)} (${e.margin}%)`:
     e.stage==="hold"?` · ${h(e.reason)}`:"";
-  const attrs=`data-pilot="${index}"`;
+  const attrs=action=>`data-pilot="${index}" aria-label="${action} for pilot ${h(p.id.slice(0,8))}"`;
   return `<article id="pilot-${p.id}" class="panel" tabindex="-1">
     <div class="title-row"><h3>${h(p.id.slice(0,8))} · ${rupees(p.fee)}</h3>${badge(p.track)}</div>
     <p>${p.track==="Rehearsal"?"Simulation only":"Operator attestations only · no independent verification"}</p>
@@ -145,8 +145,8 @@ function pilotCard(p, index) {
     ${last?.stage==="closed"?`<p>Contribution before overhead · ${rupees(last.contribution)} (${last.margin}%). ${last.contribution.startsWith("-")||last.contribution==="0.00"?"Review pricing before repeating.":""}</p>`:""}
     ${n?`<details><summary>Local history · ${n} entries</summary>
     <ol>${p.events.map((e,i)=>`<li>${h(e.stage==="hold"?"Hold":pilotList.steps[i][1])} · ${h(when(e.created))} · ${h(e.fingerprint)}${detail(e)}</li>`).join("")}</ol></details>`:""}
-    <div class="actions">${active?btn("advance","Record step","primary",attrs):""}
-    ${!hold&&n?btn("hold","Flag an exception","soft",attrs):""}${btn("forget_pilot","Remove","danger",attrs)}</div></article>`;
+    <div class="actions">${active?btn("advance","Record step","primary",attrs("Record step")):""}
+    ${!hold&&n?btn("hold","Flag an exception","soft",attrs("Flag an exception")):""}${btn("forget_pilot","Remove","danger",attrs("Remove"))}</div></article>`;
 }
 
 function showPilots(list,id) {
@@ -180,7 +180,7 @@ async function commercialPage() {
     <details><summary>All milestones</summary><ol>${list.steps.map(s=>`<li>${h(s[1])}</li>`).join("")}</ol></details>
     <div id="pilotCards"></div></section>`,false,true);
   showPilots(list);
-  $("economics").addEventListener("input",()=>{$("forecast").innerHTML="<h3>Inputs changed</h3><p>Recalculate before reviewing the margin.</p>";});
+  $("economics").addEventListener("input",()=>{if($("forecast").querySelector(".big"))$("forecast").innerHTML="<h3>Inputs changed</h3><p>Recalculate before reviewing the margin.</p>";});
 }
 
 function milestone(action,index) {
@@ -200,8 +200,8 @@ function milestone(action,index) {
       ${quantities([["gross","Gross received"],["charges","Settlement fees"],["bank","Bank credit"]],{})}
       ${input("credit","Bank entry alias") }`:""}
     ${stage==="closed"?quantities([["delivery_cost","Labor, sales, support and other direct costs in INR, excluding settlement fees"]],{}):""}
-    ${input("reference",paid?"Payment entry alias":invoice?"Invoice alias":"Evidence alias")}
-    <small>Use a unique private register code such as EVID-001. Only its fingerprint is stored. Use 6–48 letters, digits, underscores or hyphens and start with a letter.</small>
+    ${input("reference",paid?"Payment entry alias":invoice?"Invoice alias":"Evidence alias","","aria-describedby='alias-help'")}
+    <small id="alias-help">Use a unique private register code such as EVID-001. Only its fingerprint is stored. Use 6–48 letters, digits, underscores or hyphens and start with a letter.</small>
     ${check("attested",test?"This step is a simulation.":"I checked this step against the external records.","required")}
     <div class="actions">${btn("close","Cancel")}<button class="primary">${stage==="hold"?"Place on hold":"Record milestone"}</button></div></form>`);
 }
