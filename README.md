@@ -1,6 +1,6 @@
 # Project UNKNOWN · SignalTrial
 
-**[Open the public SignalTrial demo](https://signaltrial.bonnyflounder128.chatgpt.site/) · Offline workspace 0.3.0-rc3 · Private evaluation** · [Quick start](START-HERE.md) · [Launch and support](docs/product/RELEASE-REVIEW.md) · [Website sources](product_site) · [Accessibility, search and performance review](docs/product/WEB-QUALITY.md)
+**[Launch the public workspace](https://signaltrial-workspace.sagepony4096.chatgpt.site/) · [Open the public SignalTrial demo](https://signaltrial.bonnyflounder128.chatgpt.site/) · Offline workspace 0.3.0-rc3 · Private evaluation** · [Quick start](START-HERE.md) · [Launch and support](docs/product/RELEASE-REVIEW.md) · [Website sources](product_site) · [Accessibility, search and performance review](docs/product/WEB-QUALITY.md)
 
 SignalTrial helps engineering teams test a proposed monitoring cut before a renewal. Replay past incidents, see which failures could look identical during a collector outage and check the economics under the actual billing model. Project UNKNOWN also contains the separate ShadowSearch geometry experiment.
 
@@ -14,6 +14,12 @@ SignalTrial searches for lower-cost combinations of signals, simulates the loss 
 
 > **Research release 0.2** · Python 3.10+ with SQLite · Standard library only  
 > All included incidents and costs are synthetic. A passing replay is a reason to investigate a policy further. It does not authorize a production change.
+
+## Launch in a browser
+
+Visit [SignalTrial Workspace](https://signaltrial-workspace.sagepony4096.chatgpt.site/) without signing in. Choose **Initial cut**, pin the result and select **Grid selection**. Inspect **Additive repair** and compare cases 10 and 12. Export the report before reloading. **Load CSV** offers a synthetic template for the browser-only format. **Cost model** uses illustrative metered quantities in INR. Keep real data out of both public sites.
+
+The [workspace source](public_workspace/) mirrors the separate hosted project. Git pushes run tests. Publishing requires an explicit Site release. The public availability workflow checks both URLs every six hours. Run **Workspace quality** on demand to evaluate the live workspace with Lighthouse and axe.
 
 ## Show the public demo
 

@@ -4,8 +4,8 @@ on:
   schedule:
     - cron: '17 */6 * * *'
   push:
-    branches: [main, release/public-browser-checks]
-    paths: ['check_public.py', 'check_public_browser.py', '.github/workflows/public-health.yml']
+    branches: [main, release/public-browser-checks, release/hosted-workspace]
+    paths: ['check_workspace_public.py', 'check_public.py', 'check_public_browser.py', '.github/workflows/public-health.yml']
 permissions:
   contents: read
 jobs:
@@ -19,3 +19,11 @@ jobs:
       - run: python3 -m unittest test_public
       - run: python3 check_public.py
       - run: python3 check_public_browser.py
+  workspace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 check_workspace_public.py
