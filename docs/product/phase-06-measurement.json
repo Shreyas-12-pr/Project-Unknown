@@ -1,0 +1,33 @@
+{
+  "workload": "local synthetic CPU, wait and later mixed work",
+  "os": "Linux",
+  "python": "3.12.16",
+  "rows": [
+    12,
+    6,
+    12
+  ],
+  "identical_fit": true,
+  "standard_agrees": true,
+  "full_collection": [
+    {
+      "checked": 36,
+      "failures": 0,
+      "new": 0,
+      "inherited": 0
+    },
+    {
+      "checked": 45,
+      "failures": 0,
+      "new": 0,
+      "inherited": 0
+    },
+    {
+      "checked": 192,
+      "failures": 104,
+      "new": 0,
+      "inherited": 104
+    }
+  ],
+  "status": "Blocked"
+}

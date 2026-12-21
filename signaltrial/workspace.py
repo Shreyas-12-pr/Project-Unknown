@@ -12,7 +12,7 @@ from uuid import UUID, uuid4
 import lab
 import trial
 
-from . import contracts, engine
+from . import contracts, engine, optimizer, adapters
 from .contracts import API_VERSION, AssessmentError, Request, digest, read_input, validate
 
 _SCHEMA = """
@@ -55,7 +55,7 @@ def _utc():
 
 
 def _code():
-    paths = [Path(m.__file__) for m in (lab, trial, contracts, engine)] + [Path(__file__)]
+    paths = [Path(m.__file__) for m in (lab, trial, contracts, engine, optimizer, adapters)] + [Path(__file__)]
     return {p.name: digest(p.read_bytes()) for p in paths}
 
 
@@ -201,6 +201,8 @@ class Workspace:
                           required=[fields.index(k) + 1 for k in request.required],
                           manual=None if request.manual is None else
                           [fields.index(k) + 1 for k in request.manual], code=_code())
+            config["profile"] = request.profile
+            config["max_weight"] = request.max_weight
             if declaration is not None:
                 config["declaration_hash"] = _hash(declaration)
             fingerprint = _hash(config)

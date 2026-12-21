@@ -28,6 +28,7 @@ article{break-inside:avoid}strong{color:#146343}li{margin:.4rem 0}</style><main>
              f"<strong>SignalTrial · {label} · {report['redaction']}</strong>",
              "<h1>Telemetry assessment</h1>",
              f"<p>Run {run['run']} · {run['created']} · Engine {run['engine']}</p>",
+             f"<p>Input · {escape(report['source'])} · Search · {escape(run.get('profile', 'standard'))}</p>",
              f"<p>Evidence status — {report['evidence']}. Decision — {report['decision']}.</p>",
              f"<p>{escape(report['limitations'])}</p>",
              "<p>Field numbers refer to the original input order. The failure counts below "
@@ -36,6 +37,9 @@ article{break-inside:avoid}strong{color:#146343}li{margin:.4rem 0}</style><main>
         parts.append(f"<article><h2>{escape(p['title'])} · {p['status']}</h2>"
                      f"<p>{p['cost']} units · {escape(p['fit'])} · Fields "
                      f"{', '.join(map(str, p['fields']))}</p><ul>")
+        if run.get("max_weight") is not None:
+            outcome = "Within limit" if p["within_limit"] else "Over limit"
+            parts.append(f"<li>{outcome} · cap {run['max_weight']} units · headroom {p['headroom']}</li>")
         for name, a in zip(WINDOWS, p["audits"]):
             ratio = f"{a['failures']} of {a['checked']} failed" if a["checked"] else "No eligible pairs"
             parts.append(f"<li>{name} — {ratio} ({a['new']} new, {a['inherited']} inherited)</li>")
@@ -53,7 +57,8 @@ def package(record, examples):
     decision = record["reviews"][-1]["decision"] if record["reviews"] else "Review pending"
     # Keep permission metadata, private notes and even internal scope IDs out of packages.
     public = {k: v for k, v in run.items() if k not in ("scope", "request", "declaration_hash")}
-    manifest = dict(schema=1, package=uuid4().hex, generated=_utc().isoformat(), run=run["run"],
+    manifest = dict(schema=1, source=record["declaration"].get("source", "native"),
+                    package=uuid4().hex, generated=_utc().isoformat(), run=run["run"],
                     revision=len(record["reviews"]), synthetic=record["mode"] == "demo",
                     redaction="Summary" if examples is None else "Detailed",
                     limitations="No production change is authorized. Weights are not invoices. "

@@ -14,14 +14,25 @@ const sample = ["queue_depth","db_wait","checkout_probe","trace_detail"];
 let directory, meta, files, map, record, proposal, focused, examples, expiry, busy=false;
 let historyMode="demo", rows=[], formValues={}, ordering="status", previous="";
 const errors = {
+  source_format:"Choose the matching source format. Supply the export and its mapping together.",
+  unknown_profile:"Select Standard or Indexed search.",
+  weight_limit:"Use a whole number of weight units, zero or more.",
+  mapping_schema:"Check mapping version 1, unique columns, types, groups, weights and ascending decimal cut points.",
+  missing_lock:"Restore every field marked required in the mapping.",
+  mapping_value:"A reading does not match its declared type. Check the indicated source row and signal.",
+  window_name:"Use train, holdout or challenge for every exported incident.",
+  invalid_csv:"Check CSV quoting, encoding and field size.",
+  column_mismatch:"Include each mapped column exactly once. Remove unapproved extra columns or attributes.",
+  otlp_shape:"Use one OTLP resourceLogs JSON object per line with incident attributes only. Omit bodies and incomplete records.",
+  otlp_value:"Use one stringValue, intValue or numeric doubleValue per attribute.",
   session:"The launch link is missing or expired. Open the private link in your terminal.",
   invalid_scope:"Choose a future deadline and enter the permission reference.",
   access_ended:"Access ended. Only removal is available in History.",
   too_large:"Each file must be at most 2,000,000 bytes. Choose a smaller JSON file.",
   invalid_json:"Check UTF-8 JSON, duplicate keys and numeric values. Use integers or text for readings.",
   invalid_file:"Select a valid local file.", dataset_shape:"Use exactly signals, train and holdout in the dataset.",
-  signal_count:"Declare between 1 and 12 signals.", signal_definition:"Supply a source group and a positive integer weight.",
-  row_limit:"Use at most 100 rows across all three windows.", duplicate_id:"Incident IDs must be unique across all windows.",
+  signal_count:"Check the signal count. Standard allows 1–12 and Indexed allows 1–16.", signal_definition:"Supply a source group and a positive integer weight.",
+  row_limit:"Across all windows use at most 100 records with Standard or 256 with Indexed.", duplicate_id:"Incident IDs must be unique across all windows.",
   row_width:"Use one ID, one diagnosis and one reading for every declared signal in order.",
   identity_or_label:"Supply nonblank text for the incident ID and diagnosis.", label_length:"Use names, groups, IDs and diagnoses up to 128 characters.",
   window_shape:"Each incident window must be a JSON array.", training_labels:"Training requires at least two different diagnoses.",
@@ -134,20 +145,34 @@ function scope(){
   <div class="actions">${btn("home","Back")}<button class="primary">Continue to files →</button></div></form>`);
 }
 function fileFields(){
-  return `<div class="grid2"><label>Dataset · JSON<input id="dataset" type="file" accept=".json,application/json" required><small></small></label>
-  <label>Later challenge · optional JSON<input id="challenge" type="file" accept=".json,application/json"><small></small></label></div>
-  <p class="hint">Up to 2,000,000 bytes each · 1–12 signals · 100 records total. Omit the challenge for an exploratory run.</p>
-  <details><summary>Expected file format</summary><p>Each signal maps to [source, weight]. Each row contains a unique ID, diagnosis and readings in signal order. Use nonblank strings or integers.</p>
+  const source=record?.declaration.source||"native", profile=record?.receipt.profile||"standard";
+  const options=(items,value)=>Object.entries(items).map(([k,v])=>`<option value="${k}" ${k===value?"selected":""}>${v}</option>`).join("");
+  return `<div class="grid2"><label>Input format<select id="format" ${record?"disabled":""}>
+  ${options({native:"SignalTrial JSON",csv:"Incident CSV",otlp:"OpenTelemetry logs · JSONL"},source)}</select></label>
+  <label>Exact search<select id="profile" ${record?"disabled":""}>
+  ${options({standard:"Standard · 12 signals / 100 records",indexed:"Indexed · 16 signals / 256 records"},profile)}</select></label></div>
+  <div id="sourceFiles">${pickers(source)}</div>
+  <p class="hint">Files are read locally. Up to 2,000,000 bytes per file. Changing the format clears file selection.</p>`;
+}
+function pickers(source){
+  const native=source==="native",csv=source==="csv";
+  return `<div class="grid2"><label>${native?"Dataset · JSON":csv?"Incident export · CSV":"OTLP export · JSONL"}
+  <input id="dataset" type="file" accept="${native?".json,application/json":csv?".csv,text/csv":".jsonl,.ndjson,.json"}" required><small></small></label>
+  <label>${native?"Later challenge · optional JSON":"Field mapping · JSON"}
+  <input id="challenge" type="file" accept=".json,application/json" ${native?"":"required"}><small></small></label></div>
+  ${native?`<details><summary>Expected file format</summary><p>Each signal maps to [source, weight]. Use a unique ID, a diagnosis and one reading per signal in order.</p>
   <pre>{"signals":{"a":["gateway",2],"b":["worker",1]},
  "train":[["01","ok",0,0],["02","fault",1,1]],
- "holdout":[]}</pre><p>The challenge is a separate array of later rows, for example [["03","ok",0,0]].</p></details>`;
+ "holdout":[]}</pre><p>Supply the challenge as an array of later rows.</p></details>`:
+  `<div class="tip"><b>Read-only import</b><br>Use one prepared incident per ${csv?"CSV row":"log record"}. Include the split in the export. Declare columns, types, collector groups, weights and any thresholds in a version 1 mapping. See examples/telemetry in the checkout. Never include raw logs or secrets.</div>`}`;
 }
 async function getFiles(){
-  const obj={};
+  const obj={source:$("format").value,profile:$("profile").value};
   for(const role of ["dataset","challenge"]){
     const file=$(role).files[0]; if(!file)continue;
     if(file.size>2000000)throw Error(role+" · "+errors.too_large);
-    obj[role]=await new Promise((resolve,reject)=>{
+    const key=role==="challenge"&&obj.source!=="native"?"mapping":role;
+    obj[key]=await new Promise((resolve,reject)=>{
       const reader=new FileReader();
       reader.onload=()=>resolve(reader.result.split(",")[1]);
       reader.onerror=()=>reject(Error(errors.invalid_file));
@@ -164,11 +189,13 @@ function upload(attach=false){
 function mapping(){
   const demo=meta.mode==="demo";
   const fields=map.fields;
+  const mapped=map.specs.length>0;
   const groups=new Set(fields.map(f=>f.group)).size;
-  paint("Confirm mapping",heading("Check the data",`${fields.length} signals · ${groups} collector groups · ${map.rows.reduce((a,b)=>a+b)} incident records`,2)+
+  paint("Confirm mapping",heading("Check the data",`${h(files.source||"native")} / ${h(files.profile||"standard")} · ${fields.length} signals · ${groups} collector groups · ${map.rows.reduce((a,b)=>a+b)} incident records`,2)+
   `<form id="mapping"><div class="columns"><section class="panel"><div class="title-row"><h2>Signal order</h2>
   ${!demo?btn("replace","Replace files","link"):""}</div><p>Signals in the same collector group disappear together.</p>
-  ${table("Signal order",["#","Signal","Collector","Weight"],fields.map((f,i)=>`<tr><td>${i+1}</td><th scope="row">${h(f.name)}</th><td>${h(f.group)}</td><td>${num(f.weight)}</td></tr>`).join(""))}</section>
+  ${table("Signal order",["#","Signal","Collector","Weight"],fields.map((f,i)=>`<tr><td>${i+1}</td><th scope="row">${h(f.name)}${mapped?`<small>${h(map.specs[i].column)} · ${h(map.specs[i].type)}${map.specs[i].required?" · Required":""}</small>`:""}</th><td>${h(f.group)}</td><td>${num(f.weight)}</td></tr>`).join(""))}
+  ${mapped?map.specs.filter(f=>f.type==="bucket").map(f=>`<p class="hint"><b>${h(f.name)}</b> · Cut points ${f.cuts.map(h).join(", ")}. A value equal to a cut enters the higher band.</p>`).join(""):""}</section>
   <aside class="panel form"><h2>Evidence windows</h2>
   ${windows.map((w,i)=>`<div class="window"><strong>${w}</strong><span>${map.rows[i]} records · ${map.pairs[i]?map.pairs[i]+" pairs":"No eligible pairs"}</span><small>${["Initial fit and refits","Check, repair and refit","Evaluation only"][i]}</small></div>`).join("")}
   ${map.pairs.includes(0)?'<div class="tip warn">A window has no eligible pairs. Use this run for exploration only.</div>':""}
@@ -179,7 +206,7 @@ function mapping(){
 }
 
 function initPolicy() {
-  proposal=map.fields.map(f=>({keep:meta.mode!=="demo"||sample.includes(f.name),lock:false,reason:""}));
+  proposal=map.fields.map((f,i)=>({keep:meta.mode!=="demo"||sample.includes(f.name),lock:!!map.specs[i]?.required,reason:""}));
 }
 function policy(){
   if(!proposal)initPolicy();
@@ -193,6 +220,8 @@ function policy(){
   <label id="reason${i}" class="reason">Reason for requiring ${h(f.name)}<input id="r${i}" maxlength="160" value="${h(proposal[i].reason)}"></label></div>`).join("")}</fieldset>`).join("")}</section>
   <aside class="panel form sticky"><div class="kicker">Your proposal</div><div id="totals" aria-live="polite"></div>
   ${meta.mode==="demo"?"<p>Synthetic proposal · retrospective comparison</p>":input("origin","Source of the proposal",formValues.origin)}
+  <label>Maximum weight · optional<input id="limit" inputmode="numeric" pattern="[0-9]+" maxlength="128" placeholder="No ceiling" value="${h(formValues.limit)}"></label>
+  <small>Compare each policy with this ceiling. A lower weight never clears a failed replay.</small>
   ${check("explore","Explore without a manual proposal",formValues.explore?"checked":"")}
   <details><summary>How fitting works</summary><p>The refits target zero, one or two lost sources. Every audit checks no loss and one lost source. Weights are separate from pricing.</p></details>
   <button class="primary" id="run">Run comparison →</button>${btn("mapping","Back to mapping","link")}</aside></div></form>`);
@@ -201,6 +230,9 @@ function policy(){
 function updatePolicy() {
   const removed=[], kept=[], explore=$("explore").checked;
   proposal.forEach((p,i)=>{
+    const mandatory=!!map.specs[i]?.required;
+    $("l"+i).disabled=mandatory;
+    if(mandatory)$("l"+i).checked=true;
     p.lock=$("l"+i).checked;
     if(p.lock)$("k"+i).checked=true;
     $("k"+i).disabled=p.lock||explore;
@@ -211,10 +243,13 @@ function updatePolicy() {
   const origin=$("policy").elements.origin;
   if(origin){origin.disabled=explore;formValues.origin=origin.value;}
   formValues.explore=explore;
+  formValues.limit=$("limit").value;
+  const cap=/^[0-9]+$/.test(formValues.limit)?BigInt(formValues.limit):null;
   $("run").disabled=!explore&&!kept.length;
   $("totals").innerHTML=explore?"<h2>No manual proposal</h2><p>Compare the full collection and fitted alternatives with all locks applied.</p>":
     `<div class="big">${num(sum(kept))}<small> / ${num(sum(map.fields))} units</small></div>
     <meter min="0" max="${map.fields.length}" value="${kept.length}" aria-label="Retained count"></meter><p>${kept.length} of ${map.fields.length} signals retained</p>
+    ${cap===null?"":`<p>${sum(kept)>cap?"Over limit by "+num(sum(kept)-cap):"Within limit · "+num(cap-sum(kept))+" units left"}</p>`}
     <p><b>Removed</b><br>${removed.map(f=>h(f.name)).join(", ")||"None"}</p>${kept.length?"":"<strong>Keep at least one signal.</strong>"}`;
 }
 async function run() {
@@ -235,6 +270,7 @@ function policyName(p){return p.id==="manual"?(meta.mode==="demo"?"Manual · dem
 function fieldsOf(p){return p.fields.map(i=>map?map.fields[i-1].name:"#"+i);}
 function results() {
   const r=record.receipt, a=r.analysis, b=a.policies[0], m=a.policies.find(p=>p.id==="manual");
+  const capped=r.max_weight!=null;
   const pinned=m?2:1, alternatives=a.policies.slice(pinned);
   const rank={"Review only":0,"Incomplete":1,"Blocked":2};
   alternatives.sort((x,y)=>(ordering==="status"?rank[x.status]-rank[y.status]:0)||
@@ -243,7 +279,7 @@ function results() {
   const firstConflict=a.policies.find(p=>p.id==="repair" && p.status==="Blocked") || a.policies.find(p=>p.status==="Blocked");
   const missing=a.coverage.flatMap((v,i)=>v?[]:[i]).join(", ");
   const attached=!!map;
-  paint(title,heading(title,`Saved ${h(when(r.created))} · Run ${r.run.slice(0,8)} · ${a.tried.toLocaleString()} subsets checked`,4)+
+  paint(title,heading(title,`Saved ${h(when(r.created))} · Run ${r.run.slice(0,8)} · ${a.tried.toLocaleString()} subsets checked · ${h(record.declaration.source||"native")} / ${h(r.profile||"standard")}`,4)+
   `<div class="cards metrics">
   <article><div class="kicker">Full collection</div><div class="big">${num(b.cost)} <small>units</small></div>${badge(b.status)}</article>
   <article><div class="kicker">Manual proposal</div>${m?`<div class="big">${num(m.cost)} <small>units</small></div>${badge(m.status)}`:"<h3>No proposal</h3>"}</article>
@@ -253,12 +289,14 @@ function results() {
   <section class="panel"><div class="title-row"><h2>Failed pairs / eligible pairs</h2>
   <label class="inline">Sort alternatives<select id="order"><option value="status">Status, then weight</option><option value="cost" ${ordering==="cost"?"selected":""}>Weight</option></select></label></div>
   <p>One source outage · Each pair counts once. Pairs can share incidents.</p>
-  ${table("Policy comparison",["Policy","Units","Δ units","Training","Holdout","Challenge","Outcome","Evidence"],
+  ${capped?`<p><b>Weight ceiling · ${num(r.max_weight)} units</b> · All policies remain visible. A positive balance is unused capacity.</p>`:""}
+  ${table("Policy comparison",["Policy","Units","Δ units",...(capped?["Weight limit"]:[]),"Training","Holdout","Challenge","Outcome","Evidence"],
     [...a.policies.slice(0,pinned),...alternatives].map(p=>`<tr class="${["baseline","manual"].includes(p.id)?"pinned":""}"><th scope="row">
     <details><summary>${h(policyName(p))}</summary><div class="sub">Fit · ${h(p.fit)}${p.target===null?"":" · Target "+p.target+" lost"}<br>Retained · ${fieldsOf(p).map(h).join(", ")}
     ${p.id==="manual"?"<br>Origin · "+h(record.declaration.origin):""}<br>
     ${p.audits.map((v,i)=>`${windows[i]} · ${v.new} new, ${v.inherited} inherited`).join("<br>")}</div></details></th>
     <td>${num(p.cost)}</td><td>${num(BigInt(p.cost)-BigInt(b.cost))}</td>
+    ${capped?`<td>${p.within_limit?"Within · "+num(p.headroom)+" left":"Over by "+num(-BigInt(p.headroom))}</td>`:""}
     ${p.audits.map(v=>`<td class="${v.failures?"red":""}">${v.checked?v.failures+" / "+v.checked:"No eligible pairs"}</td>`).join("")}
     <td>${badge(p.status)}</td><td>${p.status==="Blocked"&&attached?btn("inspect","Inspect →","link",`data-id="${p.id}" aria-label="Inspect ${h(policyName(p))}"`):"—"}</td></tr>`).join(""))}
   <p class="hint">Feasible refits for 0 / 1 / 2 lost sources · ${a.coverage.join(" / ")}. ${missing?"No feasible set for targets "+missing+".":""} Required · ${r.required.map(i=>h(map?.fields[i-1].name||"#"+i)).join(", ")||"None"}.</p>
@@ -332,7 +370,7 @@ async function timeline(mode=historyMode){
   rows=result.rows;
   const items=rows.map((r,i)=>`<article class="row">
     ${check("compare"+i,"Compare","class='compare'")}
-    <div><button class="link" data-do="open" data-index="${i}">${h(r.service)} →</button><small>${r.run.slice(0,8)} · ${h(when(r.created))}</small></div>
+    <div><button class="link" data-do="open" data-index="${i}">${h(r.service)} →</button><small>${r.run.slice(0,8)} · ${h(when(r.created))} · ${h(r.source)} / ${h(r.profile)}</small></div>
     <div>${badge(r.status)}<small>${r.manual?"Proposal":"Baseline"} · ${num(r.cost)} units</small></div>
     <div>${h(r.decision||"Review pending")}<small>${r.inputs[0].slice(0,10)} · ${r.compatible?"Matching code":"Build changed"}</small></div>
     ${btn("manage","Manage","link",`data-index="${i}"`)}</article>`).join("");
@@ -395,6 +433,7 @@ async function revise(){
     proposal=map.fields.map((f,i)=>({keep:old.receipt.manual?.includes(i+1)??true,lock:old.receipt.required.includes(i+1),
       reason:old.declaration.reasons[i+1]||""}));
     formValues.explore=old.receipt.manual===null;
+    formValues.limit=old.receipt.max_weight??"";
   }
 }
 async function click(b) {
@@ -485,6 +524,7 @@ document.addEventListener("input",e=>{
   if(e.target.id==="alias")filterPairs();
 });
 document.addEventListener("change",e=>{
+  if(e.target.id==="format")$("sourceFiles").innerHTML=pickers(e.target.value);
   if(e.target.type==="file")e.target.nextElementSibling.textContent=e.target.files[0]?num(e.target.files[0].size)+" bytes":"";
   if(e.target.id==="order"){ordering=e.target.value;results();$("order").focus();}
   if(["win","kind"].includes(e.target.id))filterPairs();
