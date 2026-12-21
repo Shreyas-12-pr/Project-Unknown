@@ -2,8 +2,7 @@ name: Website review
 on:
   pull_request:
     paths: ['product_site/**', 'demo_reference.py', 'workspace_ui/**', 'UNKNOWN-Review.html', '.github/workflows/web-quality.yml']
-  push:
-    branches: ['quality/accessibility-seo-performance']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
