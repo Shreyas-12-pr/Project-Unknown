@@ -9,6 +9,7 @@ from .service import Desk
 
 ASSETS = {"/": ("index.html", "text/html; charset=utf-8"),
           "/ui.css": ("ui.css", "text/css; charset=utf-8"),
+          "/commercial.js": ("commercial.js", "text/javascript; charset=utf-8"),
           "/ui.js": ("ui.js", "text/javascript; charset=utf-8")}
 STATIC = Path(__file__).with_name("static")
 LIMIT = 5_400_000

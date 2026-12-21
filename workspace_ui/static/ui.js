@@ -43,7 +43,7 @@ const errors = {
   request_conflict:"This assessment already has a saved result. Reopen History or start a new assessment.",
   cancelled:"Comparison cancelled. No new result was saved.", busy:"A comparison is already running.",
   verification_failed:"The verification checks disagree. Stop and review the inputs. No new report was issued.",
-  confirmation:"Type the exact eight-character reference shown.", revision:"The review changed. Reopen the run before continuing.",
+  confirmation:"Type the exact eight-character reference shown.", revision:"The billing or review changed. Reopen the run before continuing.",
   storage_error:"Storage is unavailable. Check the local directory, then reopen History before retrying.",
   receipt_corrupt:"History could not be verified. Stop and check the private ledger.",
   invalid_selection:"Select valid signals once each.", empty_or_missing_lock:"Keep at least one signal and every required field."
@@ -59,7 +59,7 @@ async function api(action, fields={}) {
     const message = (location ? location+" · " : "") + (errors[error] || "Unable to finish this task. Check the inputs and retry.");
     throw Object.assign(Error(message), {code:error});
   }
-  return action==="export" ? response.blob() : response.json();
+  return ["export","kit"].includes(action) ? response.blob() : response.json();
 }
 const ref = () => ({mode:meta.mode, scope:meta.scope});
 const btn = (id, text, style="soft", more="") => `<button type="button" data-do="${id}" class="${style}" ${more}>${text}</button>`;
@@ -76,11 +76,12 @@ function modal(title, content) {
   dialog.innerHTML=`<h2 id="dialog-title">${title}</h2><div role="alert" id="modalError" tabindex="-1" hidden></div>${content}`;
   dialog.showModal();
 }
-function paint(title, html, hist=false) {
+function paint(title, html, hist=false, commerce=false) {
   $("notice").hidden=true;
   document.title=title+" · SignalTrial";
   $("history").setAttribute("aria-current",hist?"page":"false");
-  $("new").setAttribute("aria-current",hist?"false":"page");
+  $("commercial").setAttribute("aria-current",commerce?"page":"false");
+  $("new").setAttribute("aria-current",hist||commerce?"false":"page");
   main.innerHTML=html;
   main.focus({preventScroll:true});
   window.scrollTo(0,0);
@@ -301,12 +302,13 @@ function results() {
     <td>${badge(p.status)}</td><td>${p.status==="Blocked"&&attached?btn("inspect","Inspect →","link",`data-id="${p.id}" aria-label="Inspect ${h(policyName(p))}"`):"—"}</td></tr>`).join(""))}
   <p class="hint">Feasible refits for 0 / 1 / 2 lost sources · ${a.coverage.join(" / ")}. ${missing?"No feasible set for targets "+missing+".":""} Required · ${r.required.map(i=>h(map?.fields[i-1].name||"#"+i)).join(", ")||"None"}.</p>
   <div class="actions">${firstConflict&&attached?btn("inspect","Trace a conflict →","soft",`data-id="${firstConflict.id}"`):""}
-  ${btn("review","Review decision")}${btn("export","Export report ↓","primary")}</div></section>
-  <section class="panel"><div class="title-row"><h2>Assessment record</h2>${badge(record.reviews.at(-1)?.decision||"Review pending")}</div>
+  ${btn("billing","Check billing")}${btn("review","Review decision")}${btn("export","Export report ↓","primary")}</div></section>
+  <section class="panel"><div class="title-row"><h2>Assessment record</h2>${badge(record.decision||"Review pending")}</div>
+  <p>Billing · ${record.billing.length?"Revision "+record.billing.length+" · "+h(record.billing.at(-1).state):"Unmodeled"} ${record.billing.length&&!record.decision?"· Review the latest assumptions.":""}</p>
   <details><summary>Scope, provenance and previous decisions</summary>
   <p>Owner · ${h(meta.context.owner)}<br>Purpose · ${h(meta.context.purpose)}<br>Baseline · ${h(meta.context.baseline)}<br>Labels · ${h(record.declaration.labels)}<br>Unit · ${h(record.declaration.units)}<br>Engine · ${r.engine} · API v${r.version}<br>Input fingerprints · ${r.inputs.map(s=>s||"None").join(" / ")}</p>
   ${Object.entries(record.declaration.reasons).map(([i,s])=>`<p>Lock #${i} · ${h(s)}</p>`).join("")}
-  ${record.reviews.map(v=>`<p>Revision ${v.revision} · ${h(v.owner)} · ${h(when(v.created))} · ${h(v.decision)}<br>${h(v.reason)}</p>`).join("")}</details>
+  ${record.reviews.map(v=>`<p>Revision ${v.revision} · Billing ${v.billing_revision||"none"} · ${h(v.owner)} · ${h(when(v.created))} · ${h(v.decision)}<br>${h(v.reason)}</p>`).join("")}</details>
   <div class="actions">${attached?btn("revise","Revise in new run"):""}${btn("history","History","link")}${btn("manage","Manage access","danger")}</div></section>`);
   historyMode=meta.mode;
   if(previous){const el=main.querySelector('button[data-id="'+previous+'"]');if(el)el.focus();previous="";}
@@ -350,6 +352,7 @@ function showPair(i){
 
 function review(){
   modal("Record a decision",`<form id="review" class="form"><p>Owner · ${h(meta.context.owner)}. This preview cannot verify independent diagnoses, dependencies or billing. Further investigation requires separate review.</p>
+  <p>Applies to billing revision ${record.billing.length||"none"}. Model outputs cannot establish realized savings.</p>
   <label>Disposition<select name="decision"><option>Needs evidence</option><option>Retain baseline</option></select></label>
   <label>Reason or next evidence needed<input name="reason" maxlength="400" required></label>
   <p>Saved as a new revision. This never changes production.</p>
@@ -359,6 +362,7 @@ function exportModal(){
   modal("Export report",`<form id="export" class="form">
   <p>${h(meta.context.service)} · ${meta.mode==="demo"?"Synthetic example":"Local records"} · Run ${record.receipt.run.slice(0,8)}</p>
   <div class="tip"><b>Summary</b><br>All policy weights, field numbers, evidence status, pair counts, latest disposition and input fingerprints. No readings, incident aliases or private notes.</div>
+  ${record.billing.length?check("shareTerms","I approve sharing the latest billing scenario with this audience, including amounts and contract rates where modeled. Private references and earlier scenarios stay local."):""}
   ${map?check("detailExport","Include incident aliases and outage examples in a detailed report."):"<p>Reconnect the original files to allow detailed export.</p>"}
   <div id="permission" hidden>${check("approved","I confirm that the permitted audience may see these incident aliases. Only share with "+h(meta.context.audience)+".")}</div>
   <p>Destination · Browser downloads. The ZIP contains report.html, report.json and manifest.json with file checksums. Manage downloaded copies separately before ${h(when(meta.expires))}.</p>
@@ -395,7 +399,7 @@ function compare(){
 let target;
 function manage(scope,cleanup=false){
   target={scope,mode:meta?.mode||historyMode};
-  modal("Manage local access",`<form id="manage" class="form"><p>Assessment <b>${scope.slice(0,8)}</b>. ${cleanup?"Access has ended.":"Withdrawing blocks future access."} Removal deletes only this scope, its saved result and review revisions.</p>
+  modal("Manage local access",`<form id="manage" class="form"><p>Assessment <b>${scope.slice(0,8)}</b>. ${cleanup?"Access has ended.":"Withdrawing blocks future access."} Removal deletes only this scope, its saved result, billing and review revisions.</p>
   <div class="tip warn">Original files, downloaded reports and backups are separate. Removal cannot be undone.</div>
   ${input("confirm","Type "+scope.slice(0,8)+" to confirm","","autocomplete='off'")}
   <div class="actions">${btn("close","Cancel")}${cleanup?"":'<button name="action" value="withdraw" class="soft">Withdraw only</button>'}<button name="action" value="remove" class="danger">Remove assessment</button></div></form>`);
@@ -464,6 +468,7 @@ async function click(b) {
     case "revise":await revise();break;
     case "manage":manage(meta?.scope||rows[+b.dataset.index].scope);break;
     case "cleanup":manage(b.dataset.key,true);break;
+    default:await commerceClick(b);
   }
 }
 async function submit(form, button){
@@ -482,11 +487,12 @@ async function submit(form, button){
     case "mapping":formValues={...formValues,...data};policy();break;
     case "policy":await run();break;
     case "review":
-      record=await api("review",{...ref(),...data,revision:record.reviews.length});
+      record=await api("review",{...ref(),...data,revision:record.reviews.length,billing_revision:record.billing.length});
       dialog.close();results();announce("Decision saved");break;
     case "export":{
       const detail=!!$("detailExport")?.checked;
-      const blob=await api("export",{...ref(),...(detail?files:{}),detail,authorized:$("approved").checked,revision:record.reviews.length});
+      const share=!!$("shareTerms")?.checked;
+      const blob=await api("export",{...ref(),include_billing:share,finance_approved:share,...(detail?files:{}),detail,authorized:$("approved").checked,revision:record.reviews.length,billing_revision:record.billing.length});
       if(!record||Date.now()>=Date.parse(meta.expires))throw Error(errors.access_ended);
       const a=document.createElement("a");
       const url=URL.createObjectURL(blob);
@@ -497,6 +503,7 @@ async function submit(form, button){
     case "manage":
       await api(button.value,{...target,confirm:data.confirm});
       dialog.close();await timeline(target.mode);break;
+    default:await commerceSubmit(form,data);
   }
 }
 async function perform(fn){

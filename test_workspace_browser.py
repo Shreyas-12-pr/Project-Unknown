@@ -117,6 +117,15 @@ class BrowserJourney(unittest.TestCase):
         click("#pairs [data-index='2']")
         self.assertIn("Lost source · gateway", js("return document.querySelector('#detail').innerText"))
         click("[data-do=results]")
+        click("[data-do=billing]")
+        click("#mapped")
+        click("#billForm .primary")
+        wait("#latestBill")
+        scenario = js("return document.querySelector('#latestBill').innerText")
+        self.assertIn("Blocked", scenario)
+        self.assertIn("1,90,000", scenario)
+        self.assertIn("2.50 months", scenario)
+        click("[data-do=results]")
         click("[data-do=export]")
         click("#export .primary")
         for _ in range(100):
@@ -126,7 +135,10 @@ class BrowserJourney(unittest.TestCase):
             time.sleep(.1)
         self.assertTrue(packages, "Missing report download")
         with zipfile.ZipFile(packages[0]) as z:
-            self.assertNotIn("examples", json.loads(z.read("report.json")))
+            exported = json.loads(z.read("report.json"))
+            self.assertNotIn("examples", exported)
+            self.assertEqual(exported["billing_revision"], 1)
+            self.assertNotIn("billing", exported)
         click("#history")
         click("[data-do=open]")
         wait("[data-id=repair]")
@@ -192,6 +204,35 @@ class BrowserJourney(unittest.TestCase):
             wait("#detail h2")
             click("[data-do=results]")
         print("Read-only CSV and OTLP journeys passed with locks, budget and conflict inspection.")
+        click("#commercial")
+        wait("#forecast")
+        self.assertIn("16.67%", js("return document.querySelector('#forecast').innerText"))
+        js("""const hours=document.querySelector('#economics [name=hours]');
+              hours.value='30';hours.dispatchEvent(new Event('input',{bubbles:true}))""")
+        click("#economics button.primary")
+        wait("#forecast .warn")
+        self.assertIn("4,000", js("return document.querySelector('#forecast').innerText"))
+        click("[data-do=newPilot]")
+        click("#start_pilot .primary")
+        for index in range(8):
+            wait("#pilotCards progress[value='"+str(index)+"']")
+            click("#pilotCards [data-do=advance]")
+            wait("#advance")
+            js("""const fields=document.querySelector('#advance').elements;
+                  fields.reference.value='Browser-'+arguments[0];
+                  if(fields.due){fields.due.value='30000';fields.tax.value='0'}
+                  if(fields.gross){fields.gross.value='30000';fields.charges.value='100';
+                    fields.bank.value='29900';fields.credit.value='Bank-001';fields.status.value='Settled'}
+               """, index)
+            click("#attested")
+            click("#advance .primary")
+        wait("#pilotCards progress[value='8']")
+        self.assertIn("Simulation only", js("return document.querySelector('#pilotCards').innerText"))
+        for width in (320, 768, 1280):
+            command("/window/rect", {"width":width, "height":880})
+            self.assertTrue(js("return document.documentElement.scrollWidth <= window.innerWidth"),
+                            "Commercial overflow at " + str(width))
+        print("Commercial journey passed with billing, redaction, margin, simulated settlement and widths.")
         self.assertTrue(js("return performance.getEntriesByType('resource').every("
                            "e=>new URL(e.name).origin===location.origin)"))
         print("Browser journey passed: demo, gateway conflict, ZIP, widths, import and history.")

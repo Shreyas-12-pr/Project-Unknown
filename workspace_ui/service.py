@@ -8,7 +8,9 @@ from pathlib import Path
 from uuid import UUID
 
 from signaltrial import AssessmentError, Request, Workspace, engine
+from signaltrial.commercial import billing, economics
 from signaltrial.workspace import _code, _hash, _json, _utc
+from . import pilots
 from .analysis import examples, preview, require, snapshot
 from .reports import package
 
@@ -21,10 +23,22 @@ CREATE TABLE IF NOT EXISTS ui_reviews(
     scope TEXT REFERENCES scopes(id) ON DELETE CASCADE,
     revision INTEGER, body TEXT NOT NULL, PRIMARY KEY(scope, revision)
 );
+CREATE TABLE IF NOT EXISTS ui_billing(
+    scope TEXT REFERENCES scopes(id) ON DELETE CASCADE,
+    revision INTEGER, body TEXT NOT NULL, PRIMARY KEY(scope, revision)
+);
 """
 DEMO = dict(service="Checkout", owner="Demo team", purpose="Compare a monitoring cut",
             baseline="All eight checkout signals", audience="Demo reviewers")
 DECISIONS = ("Retain baseline", "Needs evidence")
+
+
+def current(db, key, body):
+    """Compare both revision counters inside the same write transaction."""
+    for table, field in (("ui_reviews", "revision"), ("ui_billing", "billing_revision")):
+        actual = db.execute(f"SELECT count(*) FROM {table} WHERE scope=?", (key.hex,)).fetchone()[0]
+        supplied = body.get(field, 0 if field == "billing_revision" else None)
+        require(type(supplied) is int and supplied == actual, "revision")
 
 
 def text_field(obj, key, limit=160):
@@ -91,6 +105,8 @@ class Desk:
         self.root = Path(root).absolute()
         self.root.mkdir(mode=0o700, exist_ok=True)
         self.spaces = {mode: Workspace(self.root / mode) for mode in ("demo", "local")}
+        self.commercial = Workspace(self.root / "commercial")
+        pilots.setup(self.commercial)
         for space in self.spaces.values():
             with space._connection() as db:
                 db.executescript(_SCHEMA)
@@ -120,13 +136,20 @@ class Desk:
     @staticmethod
     def _meta(ws, key):
         with ws._connection() as db:
+            db.execute("BEGIN")
             mode = ws._active(db, key)
             row = db.execute("SELECT context,expires,declaration FROM ui_scopes u "
                              "JOIN scopes s ON s.id=u.scope WHERE scope=?", (key.hex,)).fetchone()
             require(row, "access_ended")
             reviews = [json.loads(v[0]) for v in db.execute(
                 "SELECT body FROM ui_reviews WHERE scope=? ORDER BY revision", (key.hex,))]
+            models = [json.loads(v[0]) for v in db.execute(
+                "SELECT body FROM ui_billing WHERE scope=? ORDER BY revision", (key.hex,))]
+            decision = None
+            if reviews and reviews[-1].get("billing_revision", 0) == len(models):
+                decision = reviews[-1]["decision"]
             return dict(scope=key.hex, mode=mode, context=json.loads(row[0]), expires=row[1],
+                        billing=models, decision=decision,
                         declaration=json.loads(row[2]) if row[2] else None, reviews=reviews)
 
     def _open(self, ws, key):
@@ -159,7 +182,7 @@ class Desk:
                                      required=row["required"], status=p["status"], cost=str(p["cost"]),
                                      expires=expires, compatible=item["compatible"],
                                      evidence=item["declaration"]["evidence"],
-                                     decision=item["reviews"][-1]["decision"] if item["reviews"] else None))
+                                     decision=item["decision"]))
                 except AssessmentError as exc:
                     if exc.code == "access_ended":
                         cleanup.append(raw)
@@ -235,6 +258,12 @@ class Desk:
         require(isinstance(body, dict))
         if action == "info":
             return dict(directory=str(self.root))
+        if action == "economics":
+            return economics(body)
+        if action == "kit":
+            return pilots.kit()
+        if action in ("pilots", "start_pilot", "advance", "forget_pilot"):
+            return pilots.tracker(self.commercial, action, body)
         mode = body.get("mode")
         require(mode in self.spaces)
         ws = self.spaces[mode]
@@ -275,18 +304,28 @@ class Desk:
         run = record["receipt"]
         if action == "open":
             return record
-        if action == "review":
-            require(body.get("decision") in DECISIONS, "decision")
-            review = dict(decision=body["decision"], reason=text_field(body, "reason", 400),
-                          owner=record["context"]["owner"], created=_utc().isoformat())
+        if action in ("billing", "review"):
+            if action == "billing":
+                baseline, *options = run["analysis"]["policies"]
+                policy = next((p for p in options if p["id"] == body.get("policy")), None)
+                require(policy is not None, "invalid_selection")
+                entry = billing(body, demo=mode == "demo")
+                entry.update(policy=policy["id"], status=policy["status"],
+                             baseline_status=baseline["status"], run=run["run"])
+                table, number = "ui_billing", len(record["billing"]) + 1
+            else:
+                require(body.get("decision") in DECISIONS, "decision")
+                entry = dict(decision=body["decision"], reason=text_field(body, "reason", 400),
+                             owner=record["context"]["owner"], billing_revision=len(record["billing"]))
+                table, number = "ui_reviews", len(record["reviews"]) + 1
             with ws._connection() as db:
                 db.execute("BEGIN IMMEDIATE")
                 ws._active(db, key)
-                rev = db.execute("SELECT count(*) FROM ui_reviews WHERE scope=?",
-                                 (key.hex,)).fetchone()[0] + 1
-                require(body.get("revision") == rev-1, "revision")
-                db.execute("INSERT INTO ui_reviews VALUES (?,?,?)",
-                           (key.hex, rev, _json(dict(review, revision=rev))))
+                current(db, key, body)
+                require(len(record["reviews"]) == body.get("revision") and
+                        len(record["billing"]) == body.get("billing_revision", 0), "revision")
+                entry.update(revision=number, created=_utc().isoformat())
+                db.execute(f"INSERT INTO {table} VALUES (?,?,?)", (key.hex, number, _json(entry)))
             return self._open(ws, key)
         detail = action == "export" and body.get("detail") is True
         result = None
@@ -305,8 +344,16 @@ class Desk:
                 require(body.get("authorized") is True, "permission")
                 result = {p["id"]: examples(data, later, p) for p in policies}
         if action == "export":
-            require(body.get("revision") == len(record["reviews"]), "revision")
-            result = package(record, result)
+            require(body.get("revision") == len(record["reviews"]) and
+                    body.get("billing_revision", 0) == len(record["billing"]), "revision")
+            share = body.get("include_billing") is True
+            require(not share or (record["billing"] and body.get("finance_approved") is True), "permission")
+            result = package(record, result, share)
+            with ws._connection() as db:
+                db.execute("BEGIN")
+                ws._active(db, key)
+                current(db, key, body)
+            return result
         require(result is not None)
         self._meta(ws, key)
         return result
