@@ -153,7 +153,7 @@ class Operations(unittest.TestCase):
         values = self.step(key, 5, tax="35.25", due="30035.25", currency="INR")
         self.rejects("invoice_total", "advance", **dict(values, due="30035.24"))
         self.call("advance", values)
-        return self.step(key, 6, currency="INR", gross="30035.25", charges="200",
+        return self.step(key, 6, currency="INR", gross="30035.25", charges="200", invoice=values["reference"],
                          bank="29835.25", credit="Bank-"+key, environment="Test", status="Settled")
 
     def test_gates_receipts_and_exceptions(self):
@@ -162,13 +162,16 @@ class Operations(unittest.TestCase):
         self.rejects("attest", "advance", **self.step(key, 0, attested=False))
         self.rejects("evidence_code", "advance", **self.step(key, 0, reference="me@example.org"))
         pay = self.invoice(key)
+        self.rejects("wrong_invoice", "advance", **dict(pay, invoice="Other-123"))
         for change in (dict(status="Partial"), dict(status="Pending"), dict(status="Refunded"),
                        dict(environment="Live"), dict(gross="30000"), dict(currency="USD"),
                        dict(bank="29835.26")):
             self.rejects("settlement_mismatch", "advance", **{**pay, **change})
         self.call("advance", pay)
         self.rejects("pilot_changed", "advance", **pay)
-        self.call("advance", self.step(key, 7))
+        final = self.call("advance", self.step(key, 7, delivery_cost="25000"))
+        close = final["pilots"][0]["events"][-1]
+        self.assertEqual((close["contribution"], close["margin"]), ("4800.00", "16.00"))
         held = self.call("advance", self.step(key, 7, revision=8, stage="hold",
                                               reason="Refund", reference="Case-0001"))
         self.assertEqual(held["pilots"][0]["events"][-1]["reason"], "Refund")

@@ -221,13 +221,15 @@ class BrowserJourney(unittest.TestCase):
             js("""const fields=document.querySelector('#advance').elements;
                   fields.reference.value='Browser-'+arguments[0];
                   if(fields.due){fields.due.value='30000';fields.tax.value='0'}
-                  if(fields.gross){fields.gross.value='30000';fields.charges.value='100';
+                  if(fields.delivery_cost)fields.delivery_cost.value='25000';
+                  if(fields.gross){fields.invoice.value='Browser-5';fields.gross.value='30000';fields.charges.value='100';
                     fields.bank.value='29900';fields.credit.value='Bank-001';fields.status.value='Settled'}
                """, index)
             click("#attested")
             click("#advance .primary")
         wait("#pilotCards progress[value='8']")
         self.assertIn("Simulation only", js("return document.querySelector('#pilotCards').innerText"))
+        self.assertIn("4,900", js("return document.querySelector('#pilotCards').innerText"))
         for width in (320, 768, 1280):
             command("/window/rect", {"width":width, "height":880})
             self.assertTrue(js("return document.documentElement.scrollWidth <= window.innerWidth"),

@@ -7,6 +7,7 @@ Object.assign(errors,{
   evidence_code:"Use a 6–48 character internal code starting with a letter. Only letters, numbers, hyphens and underscores are allowed.",
   duplicate_record:"That record has already been used at this stage. Check the private register before proceeding.",
   invoice_total:"Use INR. The invoice must equal the agreed fee plus the reviewed tax amount.",
+  wrong_invoice:"The receipt refers to a different invoice. Check the invoice alias in the private register.",
   settlement_mismatch:"Hold reconciliation. Match the channel, environment, invoice total and credited amount. Keep exceptions with finance.",
   attest:"Confirm the milestone against the record held outside SignalTrial."
 });
@@ -115,6 +116,7 @@ function pilotCard(p, index) {
   const active=next&&!hold;
   const detail=e=>e.stage==="invoice"?` · Invoice ${rupees(e.due)} (tax ${rupees(e.tax)})`:
     e.stage==="settlement"?` · ${h(e.environment)} · Gross ${rupees(e.gross)} less ${rupees(e.charges)} = ${rupees(e.bank)} credited · ${h(e.bank_fingerprint)}`:
+    e.stage==="closed"?` · Delivery cost ${rupees(e.delivery_cost)} · Contribution after payment fees ${rupees(e.contribution)} (${e.margin}%)`:
     e.stage==="hold"?` · ${h(e.reason)}`:"";
   const attrs=`data-pilot="${index}"`;
   return `<article id="pilot-${p.id}" class="panel" tabindex="-1">
@@ -123,6 +125,7 @@ function pilotCard(p, index) {
     <progress aria-label="Milestones recorded" value="${n-Number(hold)}" max="${pilotList.steps.length}"></progress>
     ${active?`<h3>${n+1} / ${pilotList.steps.length} · ${h(next[1])}</h3><p>${h(next[2])}</p>`:
       `<div class="tip ${hold?"warn":""}">${hold?"On hold · "+h(last.reason)+". Resolve externally and retain the exception.":"Checklist complete. Confirm the evidence independently."}</div>`}
+    ${last?.stage==="closed"?`<p>Contribution before overhead · ${rupees(last.contribution)} (${last.margin}%). ${last.contribution.startsWith("-")||last.contribution==="0.00"?"Review pricing before repeating.":""}</p>`:""}
     ${n?`<details><summary>Local history · ${n} entries</summary>
     <ol>${p.events.map((e,i)=>`<li>${h(e.stage==="hold"?"Hold":pilotList.steps[i][1])} · ${h(when(e.created))} · ${h(e.fingerprint)}${detail(e)}</li>`).join("")}</ol></details>`:""}
     <div class="actions">${active?btn("advance","Record step","primary",attrs):""}
@@ -174,11 +177,13 @@ function milestone(action,index) {
     ${invoice||paid?choice("currency","Currency",["INR","Other"]):""}
     ${invoice?quantities([["tax","Externally reviewed tax"],["due","Issued total including tax"]],{}):""}
     ${paid?`<p>Invoice total · ${rupees(p.events.at(-1).due)}</p>
+      ${input("invoice","Invoice alias from the prior step")}
       ${choice("environment","Evidence environment",["Test","Live"])}
       ${choice("status","Payment status",["Pending","Partial","Settled","Disputed","Refunded"])}
       ${quantities([["gross","Gross received"],["charges","Settlement fees"],["bank","Bank credit"]],{})}
       ${input("credit","Bank entry alias") }`:""}
-    ${input("reference",paid?"Payment entry alias":"Evidence alias")}
+    ${stage==="closed"?quantities([["delivery_cost","Labor, sales, support and other direct costs in INR, excluding settlement fees"]],{}):""}
+    ${input("reference",paid?"Payment entry alias":invoice?"Invoice alias":"Evidence alias")}
     <small>Use a unique private register code such as EVID-001. Only its fingerprint is stored. Use 6–48 letters, digits, underscores or hyphens and start with a letter.</small>
     ${check("attested",test?"This step is a simulation.":"I checked this step against the external records.","required")}
     <div class="actions">${btn("close","Cancel")}<button class="primary">${stage==="hold"?"Place on hold":"Record milestone"}</button></div></form>`);

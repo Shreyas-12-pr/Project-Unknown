@@ -540,7 +540,8 @@ document.addEventListener("change",e=>{
     $("permission").hidden=!e.target.checked;$("approved").checked=false;$("approved").required=e.target.checked;
   }
 });
-dialog.addEventListener("close",()=>dialog.replaceChildren());
+// The previous close event can arrive after a new milestone has opened.
+dialog.addEventListener("close",()=>{if(!dialog.open)dialog.replaceChildren();});
 document.addEventListener("visibilitychange",()=>{
   if(!document.hidden&&meta?.expires&&Date.now()>=Date.parse(meta.expires))watchdog(meta.expires);
 });

@@ -5,7 +5,7 @@ import re
 from uuid import uuid4
 from zipfile import ZipFile, ZIP_DEFLATED
 
-from signaltrial.commercial import amount, check, money
+from signaltrial.commercial import amount, check, money, ratio
 from signaltrial.workspace import _hash, _json, _utc
 from .analysis import ROOT
 
@@ -90,6 +90,9 @@ def _advance(db, pilot, data):
         check(data.get("currency") == "INR" and due == amount(pilot["fee"]) + tax, "invoice_total")
         event.update(tax=money(tax), due=money(due))
     if stage == "settlement":
+        invoice_token = _token(track, "invoice", data.get("invoice"))
+        check(db.execute("SELECT 1 FROM milestones WHERE pilot=? AND stage='invoice' AND token=?",
+                         (pilot["id"], invoice_token)).fetchone(), "wrong_invoice")
         gross, charges, bank = (amount(data.get(k)) for k in ("gross", "charges", "bank"))
         check(data.get("currency") == "INR" and data.get("status") == "Settled"
               and data.get("environment") == ("Test" if track == "Rehearsal" else "Live")
@@ -100,6 +103,14 @@ def _advance(db, pilot, data):
                              (bank_ref,)).fetchone(), "duplicate_record")
         event.update(gross=money(gross), charges=money(charges), bank=money(bank),
                      bank_fingerprint=bank_ref[:12], environment=data["environment"])
+    if stage == "closed":
+        # Use actual allocated costs from the closeout sheet. Pass-through tax is excluded.
+        fee = amount(pilot["fee"])
+        direct = amount(data.get("delivery_cost"))
+        charges = amount(events[-1]["charges"])
+        contribution = fee - direct - charges
+        event.update(delivery_cost=money(direct), contribution=money(contribution),
+                     margin=ratio(100 * contribution, fee))
     if stage == "hold":
         check(data.get("reason") in ("Cancellation", "Refund", "Dispute", "Reversal",
                                          "Access withdrawn", "Other exception"), "attest")
