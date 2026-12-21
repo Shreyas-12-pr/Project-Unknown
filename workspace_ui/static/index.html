@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
 <title>SignalTrial · Local workspace</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/ui.css">
@@ -20,12 +21,12 @@
  </div>
 </header>
 <div class="wrap">
- <div id="notice" role="alert" tabindex="-1" hidden></div>
+ <div id="notice" role="alert" aria-atomic="true" tabindex="-1" hidden></div>
  <main id="main" tabindex="-1"></main>
  <footer><b>Project UNKNOWN</b><span>Offline analysis · No production changes</span></footer>
 </div>
 <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
-<div id="live" class="sr" aria-live="polite"></div>
+<div id="live" class="sr" role="status" aria-atomic="true"></div>
 <noscript>Enable JavaScript to run this local workspace.</noscript>
 </body>
 </html>

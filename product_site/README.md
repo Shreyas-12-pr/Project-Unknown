@@ -1,13 +1,37 @@
 # SignalTrial website
 
-The owner is the only authorized viewer. This folder mirrors the authored files for review, with the contact address replaced by a reserved test address. The private Sites checkout retains the real address, Vinext starter, lockfile, authentication and hosting configuration. Merging here does not deploy or change access.
+The product page, interactive replay and draft composer are private for owner review. The [before-and-after report](../docs/product/WEB-QUALITY.md) includes measurements, the manual accessibility checklist and the separate launch procedure. A merge here does not deploy the website or change its audience.
 
-To update, preserve the authorized address in app/contact.ts and copy the other app files, public/favicon.svg and check-demo.mjs into the existing private Sites checkout. Keep its authentication middleware intact. In that checkout with its installed dependencies, run the following, adjusting the relative path for the Python repository.
+## Run the review checks
 
-    python3 ../Project-Unknown/demo_reference.py | node check-demo.mjs
-    npx tsc --noEmit
-    npm run build
+Use Node 24, npm and Python 3.10+ from this folder. The browser audits also require Chrome or Chromium. These are development tools. The offline customer workspace still uses only the Python standard library.
 
-The checker uses esbuild 0.28.0 and compares each nonempty selection against the Python replay, including window counts, failed incident pairs and lost sources. It checks report outcomes, preset weights and draft recipients. If the synthetic example changes, update app/sample.json and review masks, labels, sample pair 10/12 and all written claims before deployment. Never copy pilot data into the website.
+```sh
+npm install --include=dev --ignore-scripts --no-audit --no-fund
+python3 ../demo_reference.py | node check-demo.mjs
+npm run check
+export CHROME_PATH="$(command -v google-chrome)"
+npm run audit
+node audit-workspace.mjs
+```
 
-Check the hero outage toggle, keyboard operation, focus, mobile layout, presets, custom fields, report download and draft email manually. The draft opens locally, with copy and plain address alternatives. There is no intake API, attached customer database or payment checkout. Keep the audience private until explicitly approved. Verify the effective audience after every deployment.
+Set CHROME_PATH to the installed browser executable if the command above does not locate it. The [Website review workflow](../.github/workflows/web-quality.yml) also renders the original release with the same tooling for comparison. The browser checks run against loopback only. Lighthouse reports go into the ignored quality-results folder. The audit-public directory uses a reserved example domain. Neither directory is a deployment artifact.
+
+The checker verifies all 255 nonempty policies against the Python replay, including weights, window counts, failed pairs and lost sources. It checks report outcomes and draft recipients. If the fixture changes, update app/sample.json and review masks, labels, incidents 10 and 12, and all written claims. Keep customer data out of the website.
+
+## Keep the managed source in sync
+
+This folder mirrors the authored files with a reserved test address. The private checkout retains the authorized address, Vinext runtime, lockfile, authentication and hosting configuration. Preserve its app/contact.ts and existing middleware. Sync the other files in app/ including publication.ts, robots.txt/route.ts and sitemap.xml/route.ts. Also sync public/favicon.svg, both public/trace-*.svg files, generate-traces.mjs and check-demo.mjs. Keep the review package and scripts separate from the hosted runtime.
+
+Run the following in the private checkout with dependencies installed. Adjust the path to the sibling repository as needed.
+
+```sh
+python3 ../Project-Unknown/demo_reference.py | node check-demo.mjs
+node generate-traces.mjs --check
+npx tsc --noEmit
+npm run build
+```
+
+Keep SIGNALTRIAL_PUBLIC_ORIGIN unset for owner review. The page then omits the canonical URL, requests no indexing, disallows crawling and serves no sitemap. Access control remains on the host. Only after public approval, configure the verified bare HTTPS origin in the serving environment and rebuild. Verify the response headers, page source, crawler access and effective audience separately.
+
+Before any release, check the gateway switch, keyboard focus, narrow screens, presets, custom signals, report download and email draft. The draft stays local until the visitor sends it from their mail client. There is no intake API, attached customer database or payment checkout.

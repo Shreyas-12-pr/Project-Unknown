@@ -35,8 +35,8 @@ export function replay(mask:number) {
   return {cost,scores,conflicts};
 }
 
-export function brief(mask:number) {
-  const {cost,scores,conflicts}=replay(mask);
+export function brief(mask:number, result=replay(mask)) {
+  const {cost,scores,conflicts}=result;
   return ['SignalTrial   /   Project UNKNOWN','SYNTHETIC CHECKOUT REPLAY',
     '13 records, 8 available signals, 5 sources. Each pair counts once.',
     'Retained: '+fields.filter((_,i)=>selected(mask,i)).map(f=>f.name).join(', '),

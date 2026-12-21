@@ -105,6 +105,9 @@ class BrowserJourney(unittest.TestCase):
             command("/element/" + key + "/value", {"text":str(ROOT / file)})
 
         def compare():
+            wait("#mapping #confirm")
+            self.assertEqual(js("return document.activeElement.tagName"), "H1")
+            self.assertEqual(js("return document.querySelector('[aria-current=step]').innerText.trim().slice(-4)"), "Data")
             click("#confirm")
             click("#mapping button.primary")
             click("#run")
@@ -113,6 +116,7 @@ class BrowserJourney(unittest.TestCase):
         command("/url", {"url":url})
         click("[data-do=sample]")
         compare()
+        self.assertTrue(js("return [...document.querySelectorAll('table')].every(t=>t.caption?.textContent)"))
         click("[data-id=repair]")
         click("#pairs [data-index='2']")
         self.assertIn("Lost source · gateway", js("return document.querySelector('#detail').innerText"))
@@ -147,6 +151,8 @@ class BrowserJourney(unittest.TestCase):
         command("/window/rect", {"width":1280, "height":880})
         click("[data-do=results]")
         click("[data-do=export]")
+        wait("#dialog[open]")
+        self.assertEqual(js("return document.activeElement.id"), "dialog-title")
         click("#export .primary")
         for _ in range(100):
             packages = list(folder.glob("*.zip"))
@@ -170,6 +176,9 @@ class BrowserJourney(unittest.TestCase):
         click("#new")
         click("[data-do=local]")
         wait("#scope")
+        click("#scope .primary")
+        wait("#scope [aria-invalid=true]")
+        self.assertTrue(js("return !!document.getElementById(document.activeElement.getAttribute('aria-describedby'))"))
         js("""for (const el of document.querySelectorAll('#scope input:not([type=checkbox])'))
               el.value = el.type==='datetime-local' ? '2099-01-01T10:00' : 'Synthetic';""")
         click("#authorized")

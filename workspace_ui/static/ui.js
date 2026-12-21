@@ -77,15 +77,16 @@ const btn = (id, text, style="soft", more="") => `<button type="button" data-do=
 const input = (name,label,value="",attrs="") => `<label>${label}<input name="${name}" required maxlength="160" value="${h(value)}" ${attrs}></label>`;
 const check = (id, text, attrs="") => `<label class="check"><input type="checkbox" id="${id}" ${attrs}> <span>${text}</span></label>`;
 const badge = s => `<span class="badge ${s==="Blocked"?"bad":["Incomplete","Hold"].includes(s)?"warn":""}">${h(s)}</span>`;
-const table = (name, headers, content) => `<div class="scroll" tabindex="0" role="region" aria-label="${h(name)}"><table><thead><tr>${headers.map(s=>`<th scope="col">${s}</th>`).join("")}</tr></thead><tbody>${content}</tbody></table></div>`;
+const table = (name, headers, content) => `<div class="scroll" tabindex="0" role="region" aria-label="${h(name)}"><table><caption class="sr">${h(name)}</caption><thead><tr>${headers.map(s=>`<th scope="col">${s}</th>`).join("")}</tr></thead><tbody>${content}</tbody></table></div>`;
 function announce(message) { $("live").textContent=message; }
 function alertUser(message) {
   const box=dialog.open ? $("modalError") : $("notice");
   box.textContent=message; box.hidden=false; box.focus();
 }
 function modal(title, content) {
-  dialog.innerHTML=`<h2 id="dialog-title">${title}</h2><div role="alert" id="modalError" tabindex="-1" hidden></div>${content}`;
+  dialog.innerHTML=`<h2 id="dialog-title" tabindex="-1" autofocus>${title}</h2><div role="alert" id="modalError" tabindex="-1" hidden></div>${content}`;
   dialog.showModal();
+  $("dialog-title").focus();
 }
 function paint(title, html, hist=false, commerce=false) {
   $("notice").hidden=true;
@@ -94,7 +95,9 @@ function paint(title, html, hist=false, commerce=false) {
   $("commercial").setAttribute("aria-current",commerce?"page":"false");
   $("new").setAttribute("aria-current",hist||commerce?"false":"page");
   main.innerHTML=html;
-  main.focus({preventScroll:true});
+  const titleElement=main.querySelector("h1")||main;
+  titleElement.tabIndex=-1;
+  titleElement.focus({preventScroll:true});
   window.scrollTo(0,0);
 }
 function reset() {
@@ -114,7 +117,7 @@ function heading(title,desc,step=0) {
   const steps=["Scope","Data","Policy","Results"];
   return `<div class="crumb"><div>${badge(meta.mode==="demo"?"Synthetic example":"Local records")} <strong>${h(meta.context.service)}</strong></div>
   <span>Access ends ${h(when(meta.expires))} · local time</span></div>
-  ${step?`<ol class="steps">${steps.map((s,i)=>`<li class="${i+1===step?"active":i+1<step?"done":""}"><span>${i+1<step?"✓":i+1}</span>${s}</li>`).join("")}</ol>`:""}
+  ${step?`<ol class="steps" aria-label="Assessment steps">${steps.map((s,i)=>`<li ${i+1===step?'aria-current="step"':""} class="${i+1===step?"active":i+1<step?"done":""}"><span aria-hidden="true">${i+1<step?"✓":i+1}</span>${s}</li>`).join("")}</ol>`:""}
   <div class="heading"><h1>${title}</h1><p>${desc}</p></div>`;
 }
 function graphic(){
@@ -233,12 +236,12 @@ function policy(){
   ${btn("all","Keep all","link")}${btn("none","Remove optional","link")}</div></div>
   ${groups.map(g=>`<fieldset><legend>${h(g)}</legend>${map.fields.map((f,i)=>f.group!==g?"":`<div class="choice">
   ${check("k"+i,h(f.name),proposal[i].keep?"checked":"")}<span>${num(f.weight)} units</span>
-  ${check("l"+i,"Required",proposal[i].lock?"checked":"")}
+  ${check("l"+i,"Required <span class=sr>for "+h(f.name)+"</span>",proposal[i].lock?"checked":"")}
   <label id="reason${i}" class="reason">Reason for requiring ${h(f.name)}<input id="r${i}" maxlength="160" value="${h(proposal[i].reason)}"></label></div>`).join("")}</fieldset>`).join("")}</section>
-  <aside class="panel form sticky"><div class="kicker">Your proposal</div><div id="totals" aria-live="polite"></div>
+  <aside class="panel form sticky"><div class="kicker">Your proposal</div><div id="totals"></div><div class="sr" id="policySummary" role="status" aria-atomic="true"></div>
   ${meta.mode==="demo"?"<p>Synthetic proposal · retrospective comparison</p>":input("origin","Source of the proposal",formValues.origin)}
-  <label>Maximum weight · optional<input id="limit" inputmode="numeric" pattern="[0-9]+" maxlength="128" placeholder="No ceiling" value="${h(formValues.limit)}"></label>
-  <small>Compare each policy with this ceiling. A lower weight never clears a failed replay.</small>
+  <label>Maximum weight · optional<input id="limit" aria-describedby="weight-help" inputmode="numeric" pattern="[0-9]+" maxlength="128" placeholder="No ceiling" value="${h(formValues.limit)}"></label>
+  <small id="weight-help">Compare each policy with this ceiling. A lower weight never clears a failed replay.</small>
   ${check("explore","Explore without a manual proposal",formValues.explore?"checked":"")}
   ${protocolForm()}
   <details><summary>How fitting works</summary><p>The refits target zero, one or two lost sources. Every audit checks no loss and one lost source. Weights are separate from pricing.</p></details>
@@ -265,6 +268,10 @@ function updatePolicy() {
   formValues.limit=$("limit").value;
   const cap=/^[0-9]+$/.test(formValues.limit)?BigInt(formValues.limit):null;
   $("run").disabled=!explore&&!kept.length;
+  const summary=explore?"Exploring without a manual proposal.":kept.length?
+    `${kept.length} signals, ${num(sum(kept))} units. ${cap===null?"":sum(kept)>cap?"Over limit.":"Within limit."}`:
+    "Keep at least one signal before running.";
+  if($("policySummary").textContent!==summary)$("policySummary").textContent=summary;
   $("totals").innerHTML=explore?"<h2>No manual proposal</h2><p>Compare the full collection and fitted alternatives with all locks applied.</p>":
     `<div class="big">${num(sum(kept))}<small> / ${num(sum(map.fields))} units</small></div>
     <meter min="0" max="${map.fields.length}" value="${kept.length}" aria-label="Retained count"></meter><p>${kept.length} of ${map.fields.length} signals retained</p>
@@ -281,7 +288,7 @@ async function run() {
   const manual=formValues.explore?null:map.fields.filter((f,i)=>proposal[i].keep).map(f=>f.name);
   const body={...ref(),...files,...formValues,confirmed:true,inputs:map.inputs,manual,reasons};
   paint("Running",heading("Comparing policies","Validating selections, fitting candidates and verifying the replay.",3)+
-    `<section class="panel form"><progress aria-label="Comparison in progress"></progress><p id="progress">Checking all eligible incident pairs. Only verified results are saved.</p>${btn("cancel","Cancel run","soft",'id="cancel"')}</section>`);
+    `<section class="panel form"><progress aria-label="Comparison in progress"></progress><p id="progress" role="status">Checking all eligible incident pairs. Only verified results are saved.</p>${btn("cancel","Cancel run","soft",'id="cancel"')}</section>`);
   announce("Running comparison");
   try{
     const value=await api("run",body);
@@ -305,8 +312,8 @@ function results() {
   paint(title,heading(title,`Saved ${h(when(r.created))} · Run ${r.run.slice(0,8)} · ${a.tried.toLocaleString()} subsets checked · ${h(record.declaration.source||"native")} / ${h(r.profile||"standard")}`,4)+
   `<div class="cards metrics">
   <article><div class="kicker">Full collection</div><div class="big">${num(b.cost)} <small>units</small></div>${badge(b.status)}</article>
-  <article><div class="kicker">Manual proposal</div>${m?`<div class="big">${num(m.cost)} <small>units</small></div>${badge(m.status)}`:"<h3>No proposal</h3>"}</article>
-  <article><div class="kicker">Evidence</div><h3>${h(record.declaration.evidence)}</h3><p>${a.rows.join(" / ")} records · train / holdout / later</p></article></div>
+  <article><div class="kicker">Manual proposal</div>${m?`<div class="big">${num(m.cost)} <small>units</small></div>${badge(m.status)}`:'<p class="metric-value">No proposal</p>'}</article>
+  <article><div class="kicker">Evidence</div><p class="metric-value">${h(record.declaration.evidence)}</p><p>${a.rows.join(" / ")} records · train / holdout / later</p></article></div>
   <div class="tip ${b.status==="Blocked"?"warn":""}">${b.status==="Blocked"?"Full collection already has conflicts. Review the source mapping. ":""}${meta.mode==="demo"?"The demo selection uses synthetic scenarios. ":""}Passing these examples never authorizes a production change. Weights are not invoices.</div>
   ${!attached?`<div class="tip warn">${record.compatible?"This summary uses field numbers. Reconnect matching files for names and conflict details.":"The analysis build changed. Start a fresh assessment to inspect evidence."} ${record.compatible?btn("reconnect","Reconnect files","link"):""}</div>`:""}
   <section class="panel"><div class="title-row"><h2>Failed pairs / eligible pairs</h2>
@@ -343,8 +350,8 @@ function conflicts(){
   <div class="columns reverse"><aside class="panel form"><h2>Conflicts</h2>
   <label>Window<select id="win"><option>All windows</option>${windows.map(w=>`<option>${w}</option>`).join("")}</select></label>
   <label>Compared with full collection<select id="kind"><option>All conflicts</option><option>New</option><option>Inherited</option></select></label>
-  <label>Incident alias<input id="alias" type="search" placeholder="Filter pairs"></label><div id="pairs"></div></aside>
-  <section class="panel" id="detail" aria-live="polite"></section></div>`);
+  <label>Incident alias<input id="alias" type="search" placeholder="Filter pairs"></label><p class="sr" role="status" id="pairSummary"></p><div id="pairs"></div></aside>
+  <section class="panel" id="detail" aria-labelledby="detailHeading"></section></div>`);
   filterPairs();
 }
 function filterPairs(){
@@ -359,10 +366,14 @@ function filterPairs(){
 function showPair(i){
   const x=examples[i];
   document.querySelectorAll(".pair").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.index===i)));
-  if(!x){$("detail").textContent="No matching examples. Clear a filter to see other conflicts.";return;}
+  if(!x){
+    $("detail").innerHTML='<h2 id="detailHeading">No matching examples</h2><p>Clear a filter to see other conflicts.</p>';
+    $("pairSummary").textContent="No matching examples. Clear a filter to see other conflicts.";return;
+  }
+  $("pairSummary").textContent=`${$("pairs").childElementCount} matching examples. Showing ${x.pair.join(" and ")}. ${x.outage?"Lost source "+x.outage:"Already identical"}.`;
   const clues=x.signals.filter(s=>s.kept&&s.differs);
   const extra=x.signals.filter(s=>!s.kept&&s.differs&&!s.lost);
-  $("detail").innerHTML=`<div class="kicker">${x.window} · ${x.kind} conflict</div><h2>${x.pair.map(h).join(" / ")}</h2>
+  $("detail").innerHTML=`<div class="kicker">${x.window} · ${x.kind} conflict</div><h2 id="detailHeading">${x.pair.map(h).join(" / ")}</h2>
   <div class="tip warn">${x.outage?`<b>Lost source · ${h(x.outage)}</b><br>${clues.map(s=>h(s.name)).join(", ")} separated these incidents. Without that collector, every remaining signal matches.`:"The retained readings already match before any outage."}</div>
   ${table("Incident readings",["Signal",...x.pair.map((a,j)=>h(a)+" · "+h(x.diagnoses[j])),"Effect"],
     x.signals.map(s=>`<tr class="${s.kept&&s.lost&&s.differs?"lost":""}"><th scope="row">${h(s.name)}<small>${h(s.group)}</small></th>
@@ -397,11 +408,11 @@ async function timeline(mode=historyMode){
   const result=await api("history",{mode});
   rows=result.rows;
   const items=rows.map((r,i)=>`<article class="row">
-    ${check("compare"+i,"Compare","class='compare'")}
-    <div><button class="link" data-do="open" data-index="${i}">${h(r.service)} →</button><small>${r.run.slice(0,8)} · ${h(when(r.created))} · ${h(r.source)} / ${h(r.profile)}</small></div>
+    ${check("compare"+i,"Compare <span class=sr>"+h(r.service)+" "+h(r.run.slice(0,8))+"</span>","class='compare'")}
+    <div><button class="link" aria-label="${h(r.service)} · Open run ${r.run.slice(0,8)}" data-do="open" data-index="${i}">${h(r.service)} →</button><small>${r.run.slice(0,8)} · ${h(when(r.created))} · ${h(r.source)} / ${h(r.profile)}</small></div>
     <div>${badge(r.status)}<small>${r.manual?"Proposal":"Baseline"} · ${num(r.cost)} units</small></div>
     <div>${h(r.decision||"Review pending")}<small>${r.inputs[0].slice(0,10)} · ${r.compatible?"Matching code":"Build changed"}</small></div>
-    ${btn("manage","Manage","link",`data-index="${i}"`)}</article>`).join("");
+    ${btn("manage","Manage","link",`data-index="${i}" aria-label="Manage ${h(r.service)} run ${r.run.slice(0,8)}"`)}</article>`).join("");
   paint("History",`<div class="heading"><div class="kicker">Local ledger</div><h1>Assessment history</h1><p>Reopen a saved result or compare two runs. Original incident records stay outside the ledger.</p></div>
   <div class="title-row"><div class="actions">${["demo","local"].map(m=>btn(m+"History",m==="demo"?"Synthetic examples":"Local records",mode===m?"primary":"soft",`aria-pressed="${mode===m}"`)).join("")}</div>
   ${btn("home","New assessment →","link")}</div><div id="historyCompare"></div>
@@ -412,6 +423,7 @@ async function timeline(mode=historyMode){
 }
 function compare(){
   const selected=rows.filter((r,i)=>$("compare"+i).checked);
+  announce(selected.length===2?"Comparison is ready above the history list.":selected.length===1?"One run selected. Choose a second run.":"Selection cleared.");
   rows.forEach((r,i)=>{$("compare"+i).disabled=selected.length===2&&!$("compare"+i).checked;});
   if(selected.length!==2){$("historyCompare").textContent="";return;}
   const [a,b]=selected;
@@ -555,8 +567,34 @@ document.addEventListener("click",async e=>{
     }catch(err){alertUser(err.message);}
   }else perform(()=>click(b));
 });
+// Keep native validation and focus. Retain each correction next to its control.
+let feedbackNumber=0;
+document.addEventListener("invalid",e=>{
+  const field=e.target, label=field.closest("label");
+  if(!label)return;
+  field.setAttribute("aria-invalid","true");
+  let message=label.querySelector(".field-error");
+  if(!message){
+    message=document.createElement("small");
+    message.className="field-error";
+    message.id="field-error-"+(++feedbackNumber);
+    field.setAttribute("aria-describedby",[(field.getAttribute("aria-describedby")||""),message.id].filter(Boolean).join(" "));
+    label.append(message);
+  }
+  message.textContent=field.validationMessage;
+},true);
 document.addEventListener("submit",e=>{e.preventDefault();perform(()=>submit(e.target,e.submitter));});
 document.addEventListener("input",e=>{
+  if(e.target.hasAttribute("aria-invalid")){
+    e.target.removeAttribute("aria-invalid");
+    const feedback=e.target.closest("label")?.querySelector(".field-error");
+    if(feedback){
+      const ids=(e.target.getAttribute("aria-describedby")||"").split(" ").filter(id=>id&&id!==feedback.id);
+      if(ids.length)e.target.setAttribute("aria-describedby",ids.join(" "));
+      else e.target.removeAttribute("aria-describedby");
+      feedback.remove();
+    }
+  }
   if(e.target.closest("#policy"))updatePolicy();
   if(e.target.id==="alias")filterPairs();
 });
